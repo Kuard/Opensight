@@ -3,6 +3,8 @@
 
     const CATEGORIES = ['classic', 'spicy', 'deep', 'nsfw'];
     const GAME_TYPES = ['openAnswer', 'trueFalse'];
+    // Only these types draw prompts from openbox_questions.json. True/False has the subject write the statement.
+    const BANK_TYPES = ['openAnswer'];
     const PHASES = ['submitting', 'subject-answering', 'voting', 'reveal', 'complete', 'host-disconnected'];
     const POINTS_PER_CORRECT_VOTE = 1;
     const MAX_ANSWER_LENGTH = 280;
@@ -208,6 +210,10 @@
         if (state.type === 'trueFalse' && typeof choice !== 'boolean') {
             return { accepted: false, reason: 'invalid-answer' };
         }
+        if (state.type === 'openAnswer') {
+            const picked = state.answers.find(answer => answer.id === choice);
+            if (picked && picked.author === voter) return { accepted: false, reason: 'own-answer' };
+        }
         const votes = state.votesByPlayer[voter] || (state.votesByPlayer[voter] = {});
         if (Object.prototype.hasOwnProperty.call(votes, subject)) {
             return { accepted: false, reason: 'already-voted' };
@@ -225,7 +231,6 @@
     function scoreRound(state) {
         const scores = { ...(state && state.scores || {}) };
         const roundPoints = {};
-        const answerVotersByAuthor = new Map();
         (state && state.players || []).forEach(player => {
             if (!Object.prototype.hasOwnProperty.call(scores, player)) scores[player] = 0;
             roundPoints[player] = 0;
@@ -236,17 +241,16 @@
                 if (!Object.prototype.hasOwnProperty.call(votes, subject)) return;
                 const choice = votes[subject];
                 if (state.type === 'openAnswer') {
+                    // Jackbox style: every vote pays the answer's author one point.
+                    // Picking the real answer also pays the voter, so the subject and the
+                    // player who found them each score; fooling someone pays the faker.
+                    const answer = state.answers.find(item => item.id === choice);
+                    if (!answer || answer.author === voter) return;
                     if (choice === state.correctBySubject[subject]) {
                         roundPoints[voter] += POINTS_PER_CORRECT_VOTE;
                     }
-                    const answer = state.answers.find(item => item.id === choice);
-                    if (answer && answer.author !== voter) {
-                        let voters = answerVotersByAuthor.get(answer.author);
-                        if (!voters) {
-                            voters = new Set();
-                            answerVotersByAuthor.set(answer.author, voters);
-                        }
-                        voters.add(voter);
+                    if (Object.prototype.hasOwnProperty.call(roundPoints, answer.author)) {
+                        roundPoints[answer.author] += POINTS_PER_CORRECT_VOTE;
                     }
                 } else if (choice === state.truthBySubject[subject]) {
                     roundPoints[voter] += POINTS_PER_CORRECT_VOTE;
@@ -254,11 +258,6 @@
                     roundPoints[subject] += POINTS_PER_CORRECT_VOTE;
                 }
             });
-        });
-        answerVotersByAuthor.forEach((voters, author) => {
-            if (Object.prototype.hasOwnProperty.call(roundPoints, author)) {
-                roundPoints[author] += voters.size;
-            }
         });
         Object.keys(roundPoints).forEach(player => {
             scores[player] = (Number(scores[player]) || 0) + roundPoints[player];
@@ -317,6 +316,7 @@
                 isSubject,
                 isParticipant: state.players.includes(viewer),
                 hasSubmitted,
+                myAnswerId: (state.answers.find(answer => answer.author === viewer) || {}).id || null,
                 myVotes: { ...myVotes }
             }
         };
@@ -370,7 +370,7 @@
 
     function validateQuestionBank(data) {
         if (!data || typeof data !== 'object') throw new TypeError('Openbox question data must be an object.');
-        GAME_TYPES.forEach(type => {
+        BANK_TYPES.forEach(type => {
             if (!data[type] || typeof data[type] !== 'object') {
                 throw new TypeError(`Openbox question data is missing "${type}".`);
             }
@@ -747,6 +747,7 @@
                 'invalid-answer': 'Choose TRUE or FALSE for your statement.',
                 'already-submitted': 'Your answer is already locked in.',
                 'already-voted': 'Your vote for this subject is already locked in.',
+                'own-answer': 'You cannot vote for your own answer.',
                 'not-eligible': 'Subjects and spectators cannot vote on this round.',
                 'wrong-phase': 'That action is no longer available.'
             };
@@ -976,6 +977,11 @@
                 }
                 if (renderModel.type === 'openAnswer') {
                     renderModel.answerOptions.forEach((answer, index) => {
+                        if (answer.id === viewer.myAnswerId) {
+                            appendText(group, 'p', 'openbox-answer-option openbox-own-answer',
+                                `${index + 1}. ${answer.text} (your answer)`);
+                            return;
+                        }
                         button(group, `${index + 1}. ${answer.text}`, 'openbox-answer-option',
                             () => dispatchAction({ type: 'vote', subject, choice: answer.id }));
                     });
@@ -1002,8 +1008,7 @@
                 renderModel.subjects.forEach(subject => {
                     const picked = renderModel.answerOptions.find(option => option.id === votes[subject]);
                     if (!picked || picked.author === voter) return;
-                    if (!authorBonusVoters[picked.author]) authorBonusVoters[picked.author] = new Set();
-                    authorBonusVoters[picked.author].add(voter);
+                    authorBonusVoters[picked.author] = (authorBonusVoters[picked.author] || 0) + 1;
                 });
             });
             renderModel.subjects.forEach(subject => {
@@ -1018,9 +1023,9 @@
                     appendText(item, 'span', 'openbox-answer-number', String(index + 1));
                     const details = appendText(item, 'div', 'openbox-answer-details', '');
                     appendText(details, 'p', 'openbox-answer-text', answer.text);
-                    const authorBonus = authorBonusVoters[answer.author] ? authorBonusVoters[answer.author].size : 0;
+                    const authorBonus = authorBonusVoters[answer.author] || 0;
                     appendText(details, 'span', 'openbox-answer-author',
-                        `Written by ${answer.author}${authorBonus ? ` (+${authorBonus})` : ''}`);
+                        `Written by ${answer.author}${authorBonus ? ` (+${authorBonus * Engine.POINTS_PER_CORRECT_VOTE} total)` : ''}`);
                     const voters = Object.entries(votesByPlayer)
                         .filter(([, votes]) => votes[subject] === answer.id)
                         .map(([voter]) => `${voter}${isCorrect ? ` (+${Engine.POINTS_PER_CORRECT_VOTE})` : ''}`);
