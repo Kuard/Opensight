@@ -834,6 +834,7 @@
             category: room.currentCategory,
             gameMode: room.gameMode,
             coinCategory: room.coinCategory,
+            coinModeConfig: room.coinModeConfig,
             casinoCategory: room.casinoCategory,
             gamblingEnabled: room.gamblingEnabled,
             maxRounds: room.maxRounds,

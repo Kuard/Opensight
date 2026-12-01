@@ -1,5 +1,5 @@
 // ── PLAYERS ────────────────────────────────────────────────────────────────────
-// Player-roster management for Insight (Classic Mode + Coin Mode share this).
+// Player-roster management for Insight (Classic Mode + Spotlight share this).
 //
 // This file owns WHO the players are: creating a local player's display name,
 // rendering the lobby roster, and adding/removing players from that roster.
@@ -21,46 +21,83 @@
 // script has loaded; they do not need to exist while this file is being parsed.
 
 const LOBBY_MODE_DESCRIPTIONS = {
-    classic: 'Answer prompts, reveal responses, and pick a favorite.',
-    coin: 'Choose a target and a secret side, then flip the coin on your phone.',
-    casino: 'Spin the phone slot machine or play a hand of Blackjack.',
-    openbox: 'Write convincing answers or a True/False question, then make private predictions.'
+    classic: 'Answer a prompt, reveal the cards, and let the subject pick a favorite.',
+    coin: 'Choose Coin Toss to risk a reveal on the flip, or Reputation to privately vote for who best fits each question.',
+    casino: 'Play solo phone slots or join the shared Blackjack table.',
+    openbox: 'Write plausible answers or a True/False prompt, then make private predictions.',
+    confessions: 'Answer the same question about another player anonymously; other players guess the writer and subject.'
 };
 
+const CLASSIC_CATEGORY_DEFINITIONS = [
+    { value: 'Party', label: 'Party', description: 'Easygoing icebreakers and everyday questions for quick, funny answers.' },
+    { value: 'Trouble', label: 'Trouble', description: 'Playfully mischievous scenarios and harmless trouble - teasing, not targeting.' },
+    { value: 'Spicy', label: 'Spicy', description: 'Bolder, flirtier prompts. Keep it consensual, and feel free to pass.' },
+    { value: 'Deep', label: 'Deep', description: 'Reflective prompts about feelings, values, and experiences; share only what feels okay.' },
+    { value: 'Flirt', label: 'Flirt', description: 'Romantic and flirty questions; keep it comfortable and consensual for everyone.' },
+    { value: 'Trash', label: 'Trash', description: 'Absurd, chaotic prompts built for silly, low-stakes answers.' },
+    { value: 'NSFW (adults only)', label: 'NSFW (adults only)', description: 'Adult-only prompts; use only with consenting adults and respect everyone\'s boundaries.' },
+    { value: 'Mixed', label: 'Mixed', description: 'A mixed selection from the available prompt styles.' }
+];
+const CLASSIC_CATEGORY_NAMES = Object.fromEntries(
+    CLASSIC_CATEGORY_DEFINITIONS.map(({ value, label }) => [value, label])
+);
+const CLASSIC_CATEGORY_OPTIONS = CLASSIC_CATEGORY_DEFINITIONS.map(
+    ({ value, label }) => [value, label]
+);
+
 const LOBBY_CATEGORY_DESCRIPTIONS = {
-    classic: {
-        classic: 'Light, quick party prompts made for funny answers.',
-        trouble: 'Mischievous prompts; keep it playful and respect the room.',
-        spicy: 'More daring prompts. Skip anything that makes you uncomfortable.',
-        deep: 'Reflective prompts. Share only what you are comfortable sharing.',
-        flirt: 'Playful flirting prompts; keep it consensual and comfortable.',
-        trash: 'Silly, chaotic prompts that are intentionally low-stakes.',
-        nsfw: 'Adult-only prompts. Make sure everyone is comfortable.',
-        misc: 'A mix of prompt styles.'
-    },
+    classic: Object.fromEntries(
+        CLASSIC_CATEGORY_DEFINITIONS.map(({ value, description }) => [value, description])
+    ),
     coin: {
-        Party: 'Light scenarios to answer before the coin flip.',
-        Spicy: 'Daring scenarios; skip anything uncomfortable.',
-        Deep: 'Reflective scenarios; share only what you choose.'
+        Party: 'Light, playful scenarios to answer as the coin decides the outcome.',
+        Spicy: 'Bolder, flirtier scenarios; keep it consensual and pass on anything uncomfortable.',
+        Deep: 'Reflective scenarios; share only what you are comfortable putting into the round.'
     },
     casino: {
-        slots: 'Take a solo spin in the phone slot-machine app.',
-        blackjack: 'Join the table and try to get closer to 21 than the others.'
+        slots: 'Solo phone slots: spin for a chance at matching-symbol payouts.',
+        blackjack: 'Shared-table Blackjack: hit or stand, aiming for 21 without going over.'
+    },
+    confessions: {
+        classic: 'Friendly questions about another player\'s strengths, traits, and memorable details.',
+        trouble: 'Playful what-ifs and harmless mischief about someone in the group.',
+        deep: 'Thoughtful questions about trust and personal qualities; keep answers kind and comfortable.',
+        trash: 'Silly, chaotic questions about another player - lighthearted, not mean-spirited.',
+        nsfw: 'Adults-only (18+), suggestive dating and flirting prompts. Keep it non-explicit, consensual, and okay to pass.'
+    },
+    reputation: {
+        classic: 'Everyday, positive superlatives; vote for the player who best fits.',
+        trouble: 'Playful questions about harmless mischief and unlikely scenarios.',
+        deep: 'Thoughtful questions about who is dependable, supportive, or insightful.',
+        trash: 'Silly hypothetical superlatives and chaotic possibilities - just for fun.',
+        nsfw: 'Adults-only (18+), suggestive dating and flirting prompts. Keep it non-explicit, consensual, and okay to pass.'
     },
     openbox: {
-        classic: 'Light bluffing prompts for the whole room.',
-        spicy: 'Playful, bolder prompts; skip anything uncomfortable.',
-        deep: 'Reflective prompts; share only what you choose.',
-        nsfw: 'Adults-only prompts. Make sure everyone is comfortable.'
+        classic: 'Light bluffing and prediction prompts with funny, everyday answers.',
+        spicy: 'Bolder, playful prompts; keep it consensual and pass on anything uncomfortable.',
+        deep: 'Reflective prompts for thoughtful answers and predictions; share only what feels okay.',
+        nsfw: 'Adults-only prompts; use only with consenting adults and keep boundaries clear.'
     }
 };
 
 function getLobbyDescriptions(mode, category) {
     const resolvedMode = LOBBY_MODE_DESCRIPTIONS[mode] ? mode : 'classic';
+    const reputationVariant = resolvedMode === 'coin' && CoinMode.isReputationVariant();
+    const categoryMode = reputationVariant
+        ? 'reputation'
+        : resolvedMode;
     return {
-        mode: LOBBY_MODE_DESCRIPTIONS[resolvedMode],
-        category: (LOBBY_CATEGORY_DESCRIPTIONS[resolvedMode] || {})[category] || ''
+        mode: reputationVariant
+            ? 'Reputation type: everyone votes privately for the player who best fits each question.'
+            : resolvedMode === 'coin'
+                ? 'Coin Toss type: a hidden choice and target determine whether an answer is revealed.'
+                : LOBBY_MODE_DESCRIPTIONS[resolvedMode],
+        category: (LOBBY_CATEGORY_DESCRIPTIONS[categoryMode] || {})[category] || ''
     };
+}
+
+function getSocialCategoryLabel(category) {
+    return category === 'nsfw' ? 'NSFW (18+)' : category[0].toUpperCase() + category.slice(1);
 }
 
 const LobbyDropdowns = (() => {
@@ -187,23 +224,21 @@ function updateLobbySummary() {
     const categoryLabel = $('lobbyCategorySummary');
     const metaLabel = $('lobbyMetaLabel');
     const categoryNames = {
-        classic: {
-            classic: 'Party',
-            trouble: 'Trouble',
-            spicy: 'Spicy',
-            deep: 'Deep',
-            flirt: 'Flirt',
-            trash: 'Trash',
-            nsfw: 'NSFW',
-            misc: 'Mixed'
-        },
-        coin: { Party: 'Party', Spicy: 'Spicy', Deep: 'Deep' },
+        classic: CLASSIC_CATEGORY_NAMES,
+        confessions: { classic: 'Classic', trouble: 'Trouble', deep: 'Deep', trash: 'Trash', nsfw: 'NSFW (18+)' },
+        coin: room.coinModeConfig.type === 'reputation'
+            ? Object.fromEntries(CoinMode.getReputationCategories()
+                .map(category => [category, getSocialCategoryLabel(category)]))
+            : { Party: 'Party', Spicy: 'Spicy', Deep: 'Deep' },
         casino: { slots: 'Slot Machine', blackjack: 'Blackjack' },
         openbox: { classic: 'Classic', spicy: 'Spicy', deep: 'Deep', nsfw: 'NSFW (18+)' }
     };
-    const modeNames = { classic: 'Classic', coin: 'Coin Mode', casino: 'Casino', openbox: 'Openbox' };
+    const modeNames = {
+        classic: 'Classic', coin: 'Spotlight', casino: 'Casino', openbox: 'Openbox',
+        confessions: 'Confessions'
+    };
     const currentCategory = room.gameMode === 'coin'
-        ? room.coinCategory
+        ? room.coinModeConfig.type === 'reputation' ? room.currentCategory : room.coinCategory
         : room.gameMode === 'casino' ? room.casinoCategory : room.currentCategory;
     const categories = categoryNames[room.gameMode] || categoryNames.classic;
     const categoryLabelText = categories[currentCategory] || currentCategory || 'Party';
@@ -226,9 +261,10 @@ function updateLobbySummary() {
         metaLabel.innerText = `${count} / 10 players${room.gameMode === 'casino' ? ' · Casino' : ` · ${rounds} rounds`}`;
         const minimumPlayers = room.gameMode === 'casino'
             ? room.casinoCategory === 'slots' ? 1 : 2
-            : room.gameMode === 'openbox'
+            : room.gameMode === 'openbox' ||
+                (room.gameMode === 'coin' && room.coinModeConfig.type === 'reputation')
                 ? 2
-            : 3;
+                : 3;
         metaLabel.className = count >= minimumPlayers
             ? 'lobby-meta ready'
             : 'lobby-meta';
@@ -251,19 +287,23 @@ function refreshLobbySettingsControls() {
     if (typeof updateClassicTimerPreview === 'function') updateClassicTimerPreview();
     if (categorySelect) {
         const categorySets = {
-            classic: [
-                ['classic', 'Party'], ['trouble', 'Trouble'], ['spicy', 'Spicy'],
-                ['deep', 'Deep'], ['flirt', 'Flirt'], ['trash', 'Trash'],
-                ['nsfw', 'NSFW (adults only)'], ['misc', 'Mixed']
-            ],
-            coin: [['Party', 'Party'], ['Spicy', 'Spicy'], ['Deep', 'Deep']],
+            classic: CLASSIC_CATEGORY_OPTIONS,
+            confessions: SocialModes.getCategories('confessions').map(category => [category, getSocialCategoryLabel(category)]),
+            coin: room.coinModeConfig.type === 'reputation'
+                ? CoinMode.getReputationCategories()
+                    .map(category => [category, getSocialCategoryLabel(category)])
+                : [['Party', 'Party'], ['Spicy', 'Spicy'], ['Deep', 'Deep']],
             casino: [['slots', 'Slot Machine'], ['blackjack', 'Blackjack']],
             openbox: [['classic', 'Classic'], ['spicy', 'Spicy'], ['deep', 'Deep'], ['nsfw', 'NSFW (18+)']]
         };
         const selected = room.gameMode === 'coin'
-            ? room.coinCategory
+            ? room.coinModeConfig.type === 'reputation' ? room.currentCategory : room.coinCategory
             : room.gameMode === 'casino' ? room.casinoCategory : room.currentCategory;
-        const options = categorySets[room.gameMode] || categorySets.classic;
+        const options = categorySets[room.gameMode] && categorySets[room.gameMode].length
+            ? categorySets[room.gameMode]
+            : room.gameMode === 'confessions'
+                ? [['classic', 'Classic']]
+                : categorySets.classic;
         categorySelect.replaceChildren();
         options.forEach(([value, label]) => {
             const option = document.createElement('option');
@@ -275,6 +315,7 @@ function refreshLobbySettingsControls() {
         LobbyDropdowns.refresh(categorySelect);
     }
     if (typeof Openbox !== 'undefined') Openbox.refreshLobbyControls();
+    if (typeof CoinMode !== 'undefined') CoinMode.refreshLobbyControls();
 }
 
 // ── LOBBY ROSTER UI ───────────────────────────────────────────────────────────
@@ -315,9 +356,10 @@ function updateLobbyUI() {
     const count  = room.players.length;
     const minimumPlayers = room.gameMode === 'casino'
         ? room.casinoCategory === 'slots' ? 1 : 2
-        : room.gameMode === 'openbox'
+        : room.gameMode === 'openbox' ||
+            (room.gameMode === 'coin' && room.coinModeConfig.type === 'reputation')
             ? 2
-        : 3;
+            : 3;
     const needed = Math.max(0, minimumPlayers - count);
     const hostControls = $('hostOnlyControls');
     const readOnlySettings = $('lobbyReadOnlySettings');
@@ -356,7 +398,7 @@ function kickPlayer(name) {
     room.players = room.players.filter(p => p !== name);
     if (typeof Openbox !== 'undefined') Openbox.onPlayerLeft(name);
     if (typeof Blackjack !== 'undefined') Blackjack.onPlayerLeft(name);
-    broadcastToAll({ type: 'SYNC_LOBBY', players: room.players, category: room.currentCategory, gameMode: room.gameMode, coinCategory: room.coinCategory, casinoCategory: room.casinoCategory, gamblingEnabled: room.gamblingEnabled, playedQuestions: room.playedQuestions, openboxConfig: room.openboxConfig, timeLimit: room.timeLimit, voteTimeLimit: room.voteTimeLimit });
+    broadcastToAll({ type: 'SYNC_LOBBY', players: room.players, category: room.currentCategory, gameMode: room.gameMode, coinCategory: room.coinCategory, coinModeConfig: room.coinModeConfig, casinoCategory: room.casinoCategory, gamblingEnabled: room.gamblingEnabled, playedQuestions: room.playedQuestions, openboxConfig: room.openboxConfig, timeLimit: room.timeLimit, voteTimeLimit: room.voteTimeLimit });
     updateLobbyUI();
     Vibrate.click();
 }
@@ -377,7 +419,7 @@ function addTestBots() {
         if (typeof showToast === 'function') showToast('The room is full; remove a player before adding bots.');
         return;
     }
-    broadcastToAll({ type: 'SYNC_LOBBY', players: room.players, category: room.currentCategory, gameMode: room.gameMode, coinCategory: room.coinCategory, casinoCategory: room.casinoCategory, gamblingEnabled: room.gamblingEnabled, playedQuestions: room.playedQuestions, openboxConfig: room.openboxConfig, timeLimit: room.timeLimit, voteTimeLimit: room.voteTimeLimit });
+    broadcastToAll({ type: 'SYNC_LOBBY', players: room.players, category: room.currentCategory, gameMode: room.gameMode, coinCategory: room.coinCategory, coinModeConfig: room.coinModeConfig, casinoCategory: room.casinoCategory, gamblingEnabled: room.gamblingEnabled, playedQuestions: room.playedQuestions, openboxConfig: room.openboxConfig, timeLimit: room.timeLimit, voteTimeLimit: room.voteTimeLimit });
     updateLobbyUI();
     Sound.play(500, 'sine', 0.1);
     Vibrate.tap();

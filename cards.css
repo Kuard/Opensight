@@ -4,15 +4,9 @@
    work automatically. */
 
 :root {
-    --card-paper-bg: #fffdf6;
-    --card-paper-rule: rgba(57, 78, 70, .12);
-    --card-paper-margin: rgba(194, 80, 68, .2);
-}
-
-:root[data-theme="dark"] {
-    --card-paper-bg: #263b42;
-    --card-paper-rule: rgba(205, 230, 229, .12);
-    --card-paper-margin: rgba(255, 138, 117, .26);
+    --card-paper-bg: var(--note);
+    --card-paper-rule: var(--paper-rule);
+    --card-paper-margin: var(--paper-margin);
 }
 
 /* ── Layout (functional) ── */
@@ -42,6 +36,24 @@
     flex: 1 1 auto;
     min-height: clamp(340px, 52dvh, 430px);
     height: auto;
+}
+
+#scrRevealStage.confessions-reveal-mode #cardsWrapper .cards-viewport-stage {
+    min-height: clamp(400px, 55dvh, 460px);
+}
+
+.confessions-reveal-mode .reveal-card-scene {
+    width: clamp(190px, 55vw, 220px);
+    height: clamp(280px, 80vw, 320px);
+}
+
+.confessions-reveal-mode .reveal-card-scene.pos-center {
+    width: clamp(250px, 68vw, 280px);
+    height: clamp(350px, 95vw, 390px);
+}
+
+.confessions-reveal-mode .cards-counter-badge {
+    top: calc(50% + clamp(180px, 48vw, 200px) + 10px);
 }
 
 .cards-viewport-stage {
@@ -246,19 +258,20 @@
     color: var(--note-ink, #1f1c18);
     transform: rotateY(180deg) translateZ(0.1px);
     justify-content: space-between;
+    padding: 10px;
 }
 
 .card-text {
     flex: 1 1 auto;
     min-height: 0;
-    font-size: 19px;
+    font-size: 14px;
     font-weight: 400;
-    line-height: 26px;
+    line-height: 1.25;
     word-break: break-word;
     overflow-y: auto;
     max-height: none;
-    margin-top: 10px;
-    margin-bottom: 6px;
+    margin-top: 8px;
+    margin-bottom: 4px;
     width: 100%;
     color: var(--note-ink, #1f1c18);
 }
@@ -363,25 +376,6 @@
 .reveal-card-scene.community-favorite.subject-favorite .reveal-card-back {
     background-color: #c9f2d4;
     color: #1f1c18;
-}
-
-.reveal-card-scene.winner-selected .reveal-card-inner {
-    animation: winnerCardPulse 0.7s ease both;
-}
-
-.reveal-card-scene.is-arriving .reveal-card-face {
-    animation: cardPaperSettle .42s ease-out both;
-}
-
-@keyframes cardPaperSettle {
-    from { filter: drop-shadow(0 14px 18px rgba(10, 23, 28, .26)); }
-    to { filter: drop-shadow(0 7px 5px rgba(13, 26, 31, .2)); }
-}
-
-@keyframes winnerCardPulse {
-    0% { transform: rotateY(180deg) scale(1); }
-    45% { transform: rotateY(180deg) scale(1.08) rotateZ(-2deg); }
-    100% { transform: rotateY(180deg) scale(1) rotateZ(0deg); }
 }
 
 .reveal-card-scene.pos-center {
@@ -510,15 +504,5 @@
         --pile-w: 58px;
         --pile-h: 86px;
         --pile-edge: 6px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .reveal-card-scene,
-    .reveal-card-inner,
-    .reveal-card-scene.is-arriving .reveal-card-face,
-    .reveal-card-scene.winner-selected .reveal-card-inner {
-        animation: none !important;
-        transition: none !important;
     }
 }

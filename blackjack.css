@@ -123,7 +123,7 @@
     font-weight: 800;
 }
 
-.blackjack-card.is-red { color: #c33b43; }
+.blackjack-card.is-red { color: var(--mark); }
 
 .blackjack-card-corner {
     align-self: flex-start;
@@ -175,7 +175,7 @@
 }
 
 .blackjack-result-row.is-winner {
-    border-color: #31a55b;
+    border-color: var(--good);
     background: var(--note);
 }
 

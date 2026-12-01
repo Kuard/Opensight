@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <script>try{var _t=localStorage.getItem("opensight-theme");document.documentElement.dataset.theme=_t==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
-    <meta name="theme-color" content="#f5f7f6">
+    <meta name="theme-color" content="#f7f2e7">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <style>
         /* iOS Safari ignores user-scalable=no, so double-tap zoom is blocked here instead. */
@@ -29,16 +29,17 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Permanent+Marker&family=Caveat+Brush&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
-    <link rel="stylesheet" href="theme.css?v=20261117-design-tokens2">
-    <link rel="stylesheet" href="style.css?v=20261118-visual-textures1">
-    <link rel="stylesheet" href="buttons.css?v=20261006-ui6">
-    <link rel="stylesheet" href="cards.css?v=20261119-cover-flip4">
-    <link rel="stylesheet" href="coinmode.css?v=20261117-coin-3d-flow2">
-    <link rel="stylesheet" href="blackjack.css?v=20261110-larger-menu">
-    <link rel="stylesheet" href="gambling.css?v=20261115-phone-slot-final3">
-    <link rel="stylesheet" href="phone.css?v=20261118-ui-polish4">
-    <link rel="stylesheet" href="openbox.css?v=20261118-ui-polish2">
-    <link rel="stylesheet" href="design-system.css?v=20261119-lobby-dropdown1">
+    <link rel="stylesheet" href="theme.css?v=20261201-paper-theme1">
+    <link rel="stylesheet" href="style.css?v=20261201-compact-classic-text3">
+    <link rel="stylesheet" href="buttons.css?v=20261201-animations1">
+    <link rel="stylesheet" href="cards.css?v=20261201-compact-classic-text3">
+    <link rel="stylesheet" href="coinmode.css?v=coin-physical-slow-spin2">
+    <link rel="stylesheet" href="blackjack.css?v=20261201-paper-theme1">
+    <link rel="stylesheet" href="gambling.css?v=20261201-animations1">
+    <link rel="stylesheet" href="phone.css?v=20261201-phone-close-cleanup1">
+    <link rel="stylesheet" href="openbox.css?v=20261202-social-timer-layout3">
+    <link rel="stylesheet" href="design-system.css?v=20261201-phone-close-cleanup1">
+    <link rel="stylesheet" href="animations.css?v=20261201-motion-slower1">
     <style id="lobby-dropdown-inline">
         /* Lobby dropdowns: hides the native <select> (it opens the phone's own picker)
            so the custom menu from players.js is used. Kept inline so it works even
@@ -120,7 +121,7 @@
 <div class="screen" id="scrCoinPhase1">
     <div class="lobby-header">
         <div class="circle-btn" style="opacity:0;"></div>
-        <div class="brand-title" style="color:var(--neon-cyan, #00f0ff);">COIN MODE</div>
+        <div class="brand-title" style="color:var(--neon-cyan, #00f0ff);">SPOTLIGHT</div>
         <button type="button" class="circle-btn game-leave-button" onclick="triggerLeaveConfirmation()" title="Leave game" aria-label="Leave game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></button>
     </div>
 
@@ -176,7 +177,25 @@
     </div>
     <div class="coin-outcome-banner" id="coinOutcomeBanner" style="display:none;"></div>
     <div class="prompt-box" id="coinRevealedQuestionCard" style="display:none; margin-top:15px;">...</div>
-    <button class="btn-main" id="coinNextRoundBtn" style="display:none; margin-top:auto;">Next Coin Round</button>
+    <button class="btn-main" id="coinNextRoundBtn" style="display:none; margin-top:auto;">Next Spotlight Round</button>
+</div>
+
+<div class="screen" id="scrCoinReputation">
+    <div class="lobby-header">
+        <div class="circle-btn" style="opacity:0;"></div>
+        <div class="brand-title" style="color:var(--neon-cyan, #00f0ff);">SPOTLIGHT</div>
+        <button type="button" class="circle-btn game-leave-button" onclick="triggerLeaveConfirmation()" title="Leave game" aria-label="Leave game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></button>
+    </div>
+    <div class="brand-subtitle" id="coinReputationRound" style="text-align:center;">REPUTATION</div>
+    <div class="timer-display" id="coinReputationTimer">0:30</div>
+    <div class="prompt-box">
+        <div class="prompt-text" id="coinReputationPrompt"></div>
+    </div>
+    <div class="section-title">Choose a player</div>
+    <div id="coinReputationActions" class="deck-grid coin-deck-grid"></div>
+    <p class="brand-subtitle" id="coinReputationStatus" role="status" style="text-align:center;"></p>
+    <section class="reputation-vote-chart" id="coinReputationChart" aria-label="Vote distribution" hidden></section>
+    <button type="button" class="btn-main" id="coinReputationNextBtn" hidden>Next Question</button>
 </div>
 
     <div class="screen active" id="scrMenu">
@@ -213,8 +232,8 @@
                 <div class="notebook-inside-subtitle">Enter the code your host shared</div>
                 <input type="text" class="input-field room-code-input" id="joinRoomInput" placeholder="XXXX" maxlength="4" style="text-transform: uppercase;">
                 <div class="notebook-inline-error" id="joinRoomError" role="status" aria-live="polite"></div>
-                <button class="notebook-choice notebook-host" onclick="joinLiveRoom()">Connect to lobby</button>
-                <button class="notebook-choice notebook-join" onclick="window.Vibrate && window.Vibrate.click(); showScreen('scrMenu')">Back to cover</button>
+                <button type="button" class="notebook-choice notebook-host" id="joinRoomBtn" onclick="joinLiveRoom()">Connect to lobby</button>
+                <button class="notebook-choice notebook-join" onclick="cancelInitialJoin(); window.Vibrate && window.Vibrate.click(); showScreen('scrMenu')">Back to cover</button>
             </div>
         </div>
     </div>
@@ -247,12 +266,18 @@
         <div class="lobby-scroll-area">
         <div class="lobby-game-summary" id="lobbyReadOnlySettings" aria-label="Current game settings" hidden>
             <div class="lobby-summary-card">
-                <span>Current mode</span>
+                <div class="lobby-summary-heading">
+                    <span>Current mode</span>
+                    <button type="button" class="lobby-help-button" onclick="Phone.showLobbyHelp('mode')" aria-label="Explain the current mode">?</button>
+                </div>
                 <strong id="lobbyModeSummary">Classic</strong>
                 <small id="lobbyModeSummaryDescription"></small>
             </div>
             <div class="lobby-summary-card lobby-category-summary">
-                <span>Current category</span>
+                <div class="lobby-summary-heading">
+                    <span>Current category</span>
+                    <button type="button" class="lobby-help-button" onclick="Phone.showLobbyHelp('category')" aria-label="Explain the current category">?</button>
+                </div>
                 <strong id="lobbyCategorySummary">Party</strong>
                 <small id="lobbyCategorySummaryDescription"></small>
             </div>
@@ -268,9 +293,10 @@
                     <div class="lobby-custom-select">
                         <select id="lobbyModeSelect" onchange="CoinMode.setGameMode(this.value)" tabindex="-1">
                             <option value="classic">Classic</option>
-                            <option value="coin">Coin Mode</option>
+                            <option value="coin">Spotlight</option>
                             <option value="casino">Casino</option>
                             <option value="openbox">Openbox</option>
+                            <option value="confessions">Confessions</option>
                         </select>
                         <button type="button" class="lobby-select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose mode">
                             <span class="lobby-select-value"></span>
@@ -308,20 +334,24 @@
                             <input id="gamblingEnabledToggle" type="checkbox" checked onchange="Gambling.setEnabled(this.checked)">
                             <span class="game-setting-switch" aria-hidden="true"></span>
                         </label>
-                        <div class="openbox-timers" aria-label="Classic time limits">
-                            <label class="openbox-timer-control" for="classicWriteSeconds">
+                        <div class="openbox-timers classic-lobby-timers" id="classicTimerControls" aria-label="Writing and voting time limits">
+                            <label class="openbox-timer-control" id="classicWriteTimerControl" for="classicWriteSeconds">
                                 <span class="openbox-timer-heading">
                                     <span>Write time</span>
                                     <output id="classicWriteValue" for="classicWriteSeconds">45 sec</output>
                                 </span>
-                                <input id="classicWriteSeconds" type="range" min="10" max="180" step="5" value="45" aria-label="Classic writing time in seconds" oninput="updateClassicTimerPreview()" onchange="setClassicTimer('write', this.value)">
+                                <input id="classicWriteSeconds" type="range" min="10" max="180" step="5" value="45" aria-label="Writing time in seconds" oninput="updateClassicTimerPreview()" onchange="setClassicTimer('write', this.value)">
                             </label>
+                            <div class="openbox-timer-control reputation-no-writing" id="reputationNoWritingTimer" role="note" aria-label="Reputation has no writing phase" hidden>
+                                <span class="openbox-timer-heading">Write time</span>
+                                <span class="reputation-no-writing-message">No writing phase</span>
+                            </div>
                             <label class="openbox-timer-control" for="classicVoteSeconds">
                                 <span class="openbox-timer-heading">
                                     <span>Vote time</span>
                                     <output id="classicVoteValue" for="classicVoteSeconds">30 sec</output>
                                 </span>
-                                <input id="classicVoteSeconds" type="range" min="10" max="180" step="5" value="30" aria-label="Classic voting time in seconds" oninput="updateClassicTimerPreview()" onchange="setClassicTimer('vote', this.value)">
+                                <input id="classicVoteSeconds" type="range" min="10" max="180" step="5" value="30" aria-label="Voting time in seconds" oninput="updateClassicTimerPreview()" onchange="setClassicTimer('vote', this.value)">
                             </label>
                         </div>
                     </div>
@@ -340,7 +370,18 @@
                         </div>
                     </div>
                     <div id="coinRoundPicker" hidden>
-                        <div class="section-title">Coin Mode Length</div>
+                        <div class="section-title">Spotlight Type</div>
+                        <div class="openbox-mode-toggle" role="radiogroup" aria-label="Spotlight type">
+                            <label class="openbox-mode-option" for="coinTossTypeToggle">
+                                <input id="coinTossTypeToggle" type="radio" name="coinModeType" value="coinToss" checked onchange="CoinMode.setType(this.value)">
+                                <span>Coin Toss</span>
+                            </label>
+                            <label class="openbox-mode-option" for="coinReputationTypeToggle">
+                                <input id="coinReputationTypeToggle" type="radio" name="coinModeType" value="reputation" onchange="CoinMode.setType(this.value)">
+                                <span>Reputation</span>
+                            </label>
+                        </div>
+                        <div class="section-title">Spotlight Length</div>
                         <div class="round-grid coin-round-grid">
                             <div class="round-pill btn-coin-round active" id="coinRoundPill10" onclick="CoinMode.setCoinMaxRounds(10, this)"><div class="round-val">10</div><div class="round-sub">Rounds</div></div>
                             <div class="round-pill btn-coin-round" id="coinRoundPill20" onclick="CoinMode.setCoinMaxRounds(20, this)"><div class="round-val">20</div><div class="round-sub">Rounds</div></div>
@@ -540,7 +581,8 @@
                                     <output id="vibrationValue" for="vibrationSlider">100%</output>
                                 </div>
                                 <input id="vibrationSlider" class="settings-slider" type="range" min="0" max="100" step="1" value="100">
-                                <div class="settings-control-hint" id="vibrationHint">Set to 0% to turn vibrations off.</div>
+                                <div class="settings-control-hint" id="vibrationHint">Tap Test vibration to check how this browser responds.</div>
+                                <button type="button" class="btn-secondary vibration-test-button" data-haptic="none" onclick="Vibrations.test()">Test vibration</button>
                             </section>
                             <div class="section-title">Theme</div>
                             <div class="modal-actions phone-theme-options">
@@ -575,12 +617,12 @@
                         <div class="phone-coin-panel" id="phoneCoinTargetPanel"></div>
                         <div class="phone-coin-panel" id="phoneCoinSidePanel" hidden></div>
                         <div class="phone-coin-panel" id="phoneCoinFlipPanel" hidden></div>
+                        <div class="phone-coin-panel" id="phoneCoinReputationPanel" hidden></div>
                     </div>
                     <div class="phone-view phone-slot-view" id="phoneSlotView" hidden>
                         <header class="casino-app-header">
                             <div><small id="phoneSlotKicker">OPENSIGHT CASINO</small><h2 id="phoneSlotTitle">Slot Machine</h2></div>
                             <button type="button" class="casino-app-info" onclick="Phone.showLobbyHelp('category', { mode: 'casino', category: 'slots' })" aria-label="Slot machine rules">i</button>
-                            <button type="button" class="casino-app-close" onclick="Phone.dismiss()" aria-label="Put phone away">×</button>
                         </header>
                         <div class="casino-app-body">
                             <p class="casino-app-caption" id="phoneSlotCaption">Spin the reels and see what you get.</p>
@@ -616,6 +658,26 @@
         <div class="openbox-page" id="openboxContent" aria-live="polite"></div>
     </div>
 
+    <div class="screen" id="scrSocialMode">
+        <div class="lobby-header">
+            <div class="circle-btn" style="opacity:0;"></div>
+            <div class="brand-title" id="socialModeTitle">CONFESSIONS</div>
+            <button type="button" class="circle-btn game-leave-button" onclick="triggerLeaveConfirmation()" title="Leave game" aria-label="Leave game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></button>
+        </div>
+        <div class="brand-subtitle" id="socialModeRound" style="text-align:center;"></div>
+        <div class="prompt-box">
+            <div class="prompt-text" id="socialModePrompt"></div>
+        </div>
+        <div class="timer-display" id="socialModeTimer">0:00</div>
+        <p class="brand-subtitle" id="socialModeStatus" style="text-align:center;"></p>
+        <div id="socialModeResponseWrap" hidden style="display:none; width:100%;">
+            <textarea class="card-textarea" id="socialModeResponse" placeholder="Write an anonymous response..." maxlength="500"></textarea>
+            <button type="button" class="btn-main" id="socialModeSubmitBtn" onclick="SocialModes.submitConfession()">Submit Response</button>
+        </div>
+        <div id="socialModeActions" class="deck-grid"></div>
+        <button type="button" class="btn-main" id="socialModeNextBtn" hidden style="display:none; margin-top:auto;">Next Question</button>
+    </div>
+
     <div class="screen" id="scrWriterInput">
         <div class="lobby-header">
             <div class="circle-btn" style="opacity: 0;"></div>
@@ -633,7 +695,7 @@
         <div class="char-count" id="charCount">0 / 120 words</div>
 
         <button class="btn-main" id="lockInBtn" onclick="Buttons.submitWriterCard()">Lock In Card</button>
-        <button type="button" class="btn-secondary time-boost-button" id="useTimeBoostBtn" onclick="Buttons.useTimeBoost()" hidden></button>
+        <button type="button" class="btn-secondary time-boost-button" id="useTimeBoostBtn" data-haptic="none" onclick="Buttons.useTimeBoost()" hidden></button>
     </div>
 
     <div class="screen" id="scrRevealStage">
@@ -657,50 +719,29 @@
 
 </div>
 
-<script src="vibrations.js?v=20261116-phone-controls"></script>
-<script src="networking.js?v=20261115-notebook-page-flow"></script>
-<script src="cards.js?v=20261119-independent-piles2"></script>
-<script src="bots.js?v=20261117-coin-openbox"></script>
-<script src="buttons.js?v=20261115-casino-lobby"></script>
-<script src="coinMode.js?v=20261118-coin-target-toast1"></script>
-<script src="players.js?v=20261118-classic-timers"></script>
-<script src="openbox.js?v=20261117-coin-openbox"></script>
+<script src="vibrations.js?v=20261201-spotlight-name1"></script>
+<script src="animations.js?v=20261201-motion-slower1"></script>
+<script src="networking.js?v=coin-reputation-variant1"></script>
+<script src="cards.js?v=20261201-animations1"></script>
+<script src="bots.js?v=20261201-confession-bot-answers1"></script>
+<script src="buttons.js?v=classic-category-alignment1"></script>
+<script src="coinMode.js?v=20261201-spotlight-name1"></script>
+<script src="players.js?v=20261201-spotlight-name1"></script>
+<script src="openbox.js?v=coin-reputation-variant1"></script>
 <script src="blackjack.js?v=20261116-shared-bots"></script>
 <script src="gambling.js?v=20261116-casino-unlimited"></script>
-<script src="phone.js?v=20261117-coin-3d-flow2"></script>
-<script src="game.js?v=20261119-multi-subject2"></script>
+<script src="phone.js?v=20261201-spotlight-name1"></script>
+<script src="confessions.js?v=20261201-confession-two-guess1"></script>
+<script src="reputation.js?v=coin-reputation-phone-vote3"></script>
+<script src="socialModes.js?v=coin-reputation-phone-vote3"></script>
+<script src="game.js?v=20261201-spotlight-name1"></script>
 
 <script>
-var introNotebook=document.getElementById('introNotebook');
-if(introNotebook){
-  introNotebook.addEventListener('animationend',function(event){
-    if(event.animationName==='notebookRise')introNotebook.classList.remove('is-intro');
-  });
-}
-window.openNotebook=function(){
-  var notebook=document.getElementById('introNotebook');
-  if(!notebook||notebook.classList.contains('is-opening')||notebook.classList.contains('is-opening-pending'))return;
-  window.Vibrate&&window.Vibrate.click&&window.Vibrate.click();
-  Sound.draw();
-  var cover=notebook.querySelector('.notebook-cover-face');
-  if(cover){cover.inert=true;cover.setAttribute('aria-hidden','true');}
-  notebook.classList.remove('is-rising');
-  notebook.classList.add('is-opening-pending');
-  window.requestAnimationFrame(function(){
-    notebook.classList.remove('is-opening-pending');
-    if(!notebook.isConnected||!document.getElementById('scrMenu').classList.contains('active'))return;
-    notebook.classList.add('is-opening');
-    notebook.openTimer=window.setTimeout(function(){
-      notebook.openTimer=null;
-      if(notebook.classList.contains('is-opening'))notebook.classList.add('is-zooming');
-    },window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:620);
-  });
-};
 (function(){
   var root=document.documentElement;
   function paint(t){
     root.dataset.theme=t;
-    var m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=t==='dark'?'#111d26':'#f5f7f6';
+    var m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=t==='dark'?'#22261f':'#f7f2e7';
     document.querySelectorAll('.theme-opt').forEach(function(b){b.classList.toggle('active',b.dataset.themeChoice===t);});
   }
   window.osSetTheme=function(t){
@@ -736,9 +777,11 @@ window.openNotebook=function(){
   volumeValue.textContent=savedVolume+'%';
   vibrationValue.value=savedVibration+'%';
   vibrationValue.textContent=savedVibration+'%';
-  if(!window.Vibrations.isSupported()){
+  if(window.isSecureContext===false||!window.Vibrations.isSupported()){
     vibrationSlider.disabled=true;
-    vibrationHint.textContent='Vibration is not supported on this device.';
+    vibrationHint.textContent=window.Vibrations.unsupportedMessage();
+  }else if(savedVibration===0){
+    vibrationHint.textContent='Vibrations are off. Increase the intensity slider to test them.';
   }
   volumeSlider.addEventListener('input',function(){
     var value=Number(volumeSlider.value);
@@ -753,7 +796,7 @@ window.openNotebook=function(){
     window.Vibrations.preview();
     vibrationValue.value=value+'%';
     vibrationValue.textContent=value+'%';
-    vibrationHint.textContent=value===0?'Vibrations are off.':'Set to 0% to turn vibrations off.';
+    vibrationHint.textContent=value===0?'Vibrations are off.':'Tap Test vibration to check how this browser responds.';
     saveSetting('opensight-vibration-strength',value);
   });
   paint(root.dataset.theme||'light');

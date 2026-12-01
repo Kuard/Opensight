@@ -55,6 +55,36 @@ const Bots = {
             'A date outfit chosen after an unreasonable number of options.'
         ]
     },
+    confessionAnswers: {
+        classic: [
+            'They would make a whole plan for a tiny problem and somehow make it work.',
+            'They would notice the one detail everyone else missed.',
+            'They would bring snacks and insist they were extra.',
+            'They would say "I have got this" before checking what "this" is.',
+            'They would act like it was no big deal, then tell the story for weeks.'
+        ],
+        trouble: [
+            'They would call it an accident while still holding the evidence.',
+            'They would make a questionable plan sound completely reasonable.',
+            'They would start laughing before explaining what happened.',
+            'They would volunteer everyone else, then mysteriously disappear.',
+            'They would say "trust me" right before things got more complicated.'
+        ],
+        deep: [
+            'They notice when someone is quiet, even if nobody else does.',
+            'They remember the small things people thought they forgot.',
+            'They try to make everyone feel included, even on hard days.',
+            'They do not always say much, but they show up when it matters.',
+            'They can make a rough day feel a little less heavy.'
+        ],
+        trash: [
+            'They would lose their phone while using its flashlight.',
+            'They would confidently take the wrong turn and call it a shortcut.',
+            'They would open the fridge three times like new food might appear.',
+            'They would start a story at the best part and forget the beginning.',
+            "They would order one snack, then steal everyone else's."
+        ]
+    },
     openboxTruthStatements: {
         classic: [
             'I have memorized a phone number that I no longer use.',
@@ -115,6 +145,13 @@ const Bots = {
         const answerSet = isSubject ? this.openboxAnswers : this.openboxBluffs;
         const answers = answerSet[category] || answerSet.classic;
         return answers[Math.floor(Math.random() * answers.length)];
+    },
+
+    chooseConfessionAnswer(category, usedAnswers = []) {
+        const answers = this.confessionAnswers[category] || this.confessionAnswers.classic;
+        const unusedAnswers = answers.filter(answer => !usedAnswers.includes(answer));
+        const choices = unusedAnswers.length ? unusedAnswers : answers;
+        return choices[Math.floor(Math.random() * choices.length)];
     },
 
     chooseOpenboxTruth() {

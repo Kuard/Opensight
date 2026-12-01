@@ -270,6 +270,130 @@ textarea,
     word-break: break-word;
 }
 
+#scrWriterInput .prompt-text,
+#scrSubjectLounge .prompt-text,
+#scrRevealStage .prompt-text {
+    font-size: clamp(17px, 3.8vw, 20px);
+    line-height: 1.3;
+}
+
+#scrSocialMode .prompt-text {
+    white-space: pre-line;
+}
+
+#scrSocialMode {
+    overflow-y: auto;
+}
+
+#scrSocialMode .lobby-header .brand-title {
+    right: 44px;
+    left: 38px;
+    width: auto;
+    font-size: clamp(17px, 5.3vw, 22px);
+    letter-spacing: .4px;
+    white-space: nowrap;
+}
+
+#scrSocialMode #socialModeRound {
+    margin-bottom: 6px;
+    font-size: clamp(14px, 4vw, 18px);
+    line-height: 1.2;
+}
+
+#scrSocialMode #socialModeStatus {
+    margin: 4px 0 8px;
+    font-size: clamp(14px, 4vw, 17px);
+    line-height: 1.35;
+}
+
+#scrSocialMode #socialModeActions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    width: 100%;
+    max-height: 42dvh;
+    overflow-y: auto;
+}
+
+#scrSocialMode #socialModeActions button {
+    min-height: 48px;
+}
+
+#scrSocialMode .reputation-vote-chart {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--control-radius, 14px);
+    background: var(--card);
+    box-shadow: var(--control-shadow, 0 2px 0 var(--line-soft));
+}
+
+.reputation-vote-chart-heading,
+.reputation-vote-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(48px, 1.5fr) auto;
+    align-items: center;
+    gap: 9px;
+}
+
+.reputation-vote-chart-heading {
+    grid-template-columns: 1fr auto;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--ink-soft);
+    font-size: 13px;
+}
+
+.reputation-vote-chart-heading strong {
+    color: var(--ink);
+    font-size: 15px;
+}
+
+.reputation-vote-list {
+    display: grid;
+    gap: 8px;
+}
+
+.reputation-vote-row {
+    min-height: 32px;
+}
+
+.reputation-vote-player {
+    overflow: hidden;
+    color: var(--ink);
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.reputation-vote-bar {
+    height: 12px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--paper-lo);
+}
+
+.reputation-vote-bar-fill {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--mark);
+    transition: width .35s ease;
+}
+
+.reputation-vote-count {
+    min-width: 2ch;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+    text-align: right;
+}
+
 .sub-track {
     color: var(--ink-soft);
     font-size: 22px;
@@ -637,18 +761,25 @@ textarea,
     }
 
     #scrWriterInput .prompt-box,
-    #scrSubjectLounge .prompt-box,
-    #scrRevealStage .prompt-box {
-        max-height: 26dvh;
-        overflow: auto;
+    #scrSubjectLounge .prompt-box {
+        max-height: min(34dvh, 220px);
+        overflow-y: auto;
         margin-bottom: 6px;
-        padding: clamp(8px, 2dvh, 14px);
+        padding: clamp(6px, 1.5dvh, 10px);
+    }
+
+    #scrRevealStage .prompt-box {
+        max-height: min(32dvh, 220px);
+        overflow-y: auto;
+        margin-bottom: 6px;
+        padding: clamp(6px, 1.5dvh, 10px);
     }
 
     #scrWriterInput .prompt-text,
     #scrSubjectLounge .prompt-text,
     #scrRevealStage .prompt-text {
-        font-size: clamp(16px, 5vw, 20px);
+        font-size: clamp(15px, 4.2vw, 17px);
+        line-height: 1.25;
     }
 
     #scrWriterInput .timer-display {
@@ -856,6 +987,22 @@ textarea,
     }
 }
 
+@media (orientation: landscape) and (max-height: 500px) {
+    #scrSocialMode .lobby-header > .circle-btn:first-child {
+        width: 0;
+        flex: 0 0 0;
+        visibility: hidden;
+    }
+
+    #scrSocialMode .lobby-header .brand-title {
+        right: 56px;
+        left: 0;
+        width: auto;
+        font-size: clamp(10px, 1.4vw, 12px);
+        letter-spacing: 0;
+    }
+}
+
 @media (max-height: 540px) {
     .app-container {
         --app-edge: 5px;
@@ -905,6 +1052,52 @@ textarea,
 
     #hostStartBtn {
         padding: 4px 8px;
+        font-size: 15px;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    #scrWriterInput .lobby-header {
+        min-height: 28px;
+        margin-bottom: 2px;
+    }
+
+    #scrWriterInput .prompt-box {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: min(42dvh, 180px);
+        margin: 0 0 2px;
+        padding: 3px;
+    }
+
+    #scrWriterInput .prompt-text {
+        font-size: clamp(12px, 2.7vw, 14px);
+        line-height: 1.15;
+    }
+
+    #scrWriterInput .timer-display {
+        margin: 0;
+        font-size: clamp(22px, 6vh, 28px);
+        line-height: 1;
+    }
+
+    #scrWriterInput .card-textarea {
+        height: 60px;
+        min-height: 60px;
+        max-height: 60px;
+        padding: 6px 8px;
+        font-size: 15px;
+    }
+
+    #scrWriterInput .char-count {
+        margin: 0;
+        font-size: 11px;
+    }
+
+    #scrWriterInput #lockInBtn {
+        min-height: 36px;
+        margin: 2px 0 0 !important;
+        padding: 6px;
         font-size: 15px;
     }
 }

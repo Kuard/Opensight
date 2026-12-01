@@ -42,6 +42,10 @@ const CardSystem = {
     init(container, cards, options = {}) {
         const nextContainer = typeof container === 'string' ? document.getElementById(container) : container;
         if (!nextContainer) return;
+        const revealStage = document.getElementById('scrRevealStage');
+        if (revealStage && nextContainer.id === 'cardsWrapper') {
+            revealStage.classList.toggle('confessions-reveal-mode', options.phase === 'socialReveal');
+        }
         this.container = nextContainer;
         this.options = { ...options };
         if (this.animationTimer) clearTimeout(this.animationTimer);
@@ -263,9 +267,7 @@ const CardSystem = {
     },
 
     startTransition() {
-        const reducedMotion = window.matchMedia &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const duration = reducedMotion ? 0 : 420;
+        const duration = Animations.duration(420);
         this.isAnimating = duration > 0;
         if (this.animationTimer) clearTimeout(this.animationTimer);
         if (duration > 0) {
@@ -398,7 +400,10 @@ const CardSystem = {
             el.classList.add('is-flipped');
             if (frontLabelEl) frontLabelEl.innerText = idx + 1;
             if (textEl) textEl.innerText = card.text;
-            if (authorEl) authorEl.style.display = 'none';
+            if (authorEl) {
+                authorEl.innerText = card.revealAuthor ? `Written by: ${card.creator}` : '';
+                authorEl.style.display = card.revealAuthor ? 'block' : 'none';
+            }
             if (copyBtn) copyBtn.style.display = 'inline-flex';
         } else {
             el.classList.remove('is-flipped');
@@ -417,7 +422,7 @@ const CardSystem = {
         const card = this.cards[idx];
         if (!card || !card.drawn) return;
 
-        const text = card.selected && card.creator
+        const text = (card.selected || card.revealAuthor) && card.creator
             ? `${card.text}\n\nWritten by: ${card.creator}`
             : card.text;
         let copied = false;

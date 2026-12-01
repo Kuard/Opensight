@@ -1,8 +1,10 @@
 /* Shared button actions kept separate from game state and rendering. */
 let pendingNSFWEl = null;
+let pendingNSFWCategory = 'nsfw';
 
-function confirmNSFW(el) {
+function confirmNSFW(el, category = 'nsfw') {
 	pendingNSFWEl = el;
+	pendingNSFWCategory = category;
 	Sound.play(200, 'sine', 0.08);
 	if (typeof Vibrate !== 'undefined' && Vibrate.click) Vibrate.click();
 	$('confirmNSFWModal').classList.add('active');
@@ -13,12 +15,14 @@ function dismissNSFWConfirmation() {
 	if (typeof Vibrate !== 'undefined' && Vibrate.click) Vibrate.click();
 	$('confirmNSFWModal').classList.remove('active');
 	pendingNSFWEl = null;
+	pendingNSFWCategory = 'nsfw';
 }
 
 function acceptNSFWConfirmation() {
 	$('confirmNSFWModal').classList.remove('active');
-	if (pendingNSFWEl) setCategory('nsfw', pendingNSFWEl);
+	if (pendingNSFWEl) setCategory(pendingNSFWCategory, pendingNSFWEl);
 	pendingNSFWEl = null;
+	pendingNSFWCategory = 'nsfw';
 }
 
 function triggerLeaveConfirmation() {

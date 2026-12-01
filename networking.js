@@ -51,7 +51,9 @@ let net = { peer: null, conn: null, connections: [], roster: {}, role: 'client',
 let _joinTargetId = null;
 let _reconnectAttempt = 0;
 let _reconnectTimer = null;
+let _initialJoinTimer = null;
 const MAX_RECONNECT_ATTEMPTS = 6; // capped backoff, ~30s of waiting before giving up
+const INITIAL_JOIN_TIMEOUT_MS = 15000;
 
 // Client: bumped every time a connection attempt starts or is abandoned. Every
 // PeerJS handler captures the value it was created under and ignores events once
@@ -260,7 +262,11 @@ function createLiveRoom() {
     net.role = 'host';
     room.players = [net.myName];
 
-    room.currentCategory = 'classic';
+    room.currentCategory = 'Party';
+    room.coinModeConfig = CoinMode.normalizeConfig({
+        type: 'coinToss',
+        reputationCategory: 'classic'
+    });
     room.maxRounds = 10;
 
     $('lobbyIdLabel').innerText = '...';
@@ -336,25 +342,48 @@ function createLiveRoom() {
 
 function joinLiveRoom() {
     Vibrate.click();
-    net.myName = getCleanName();
-    net.role = 'client';
     const targetId = $('joinRoomInput').value.trim().toUpperCase();
-    if (!targetId) {
-        $('joinRoomError').innerText = 'Enter a room code to continue.';
+    if (!/^[A-Z0-9]{4}$/.test(targetId)) {
+        $('joinRoomError').innerText = 'Enter a valid 4-character room code.';
         return;
     }
-    $('joinRoomError').innerText = '';
+
+    if (_joinTargetId) return;
+    net.myName = getCleanName();
+    net.role = 'client';
     _joinTargetId = targetId;
     _reconnectAttempt = 0;
-    $('lobbyIdLabel').innerText = targetId;
-    $('lobbyStatusLabel').innerText = 'Connecting to host...';
-    $('hostOnlyControls').style.display = 'none';
-    $('hostStartBtn').style.display = 'none';
-    $('clientWaitNotice').innerText = 'CONNECTING...';
-    $('clientWaitNotice').style.display = 'block';
-    $('botAddBtn').style.display = 'none';
-    showScreen('scrLobby');
+    $('joinRoomInput').disabled = true;
+    $('joinRoomBtn').disabled = true;
+    $('joinRoomBtn').innerText = 'Connecting...';
+    $('joinRoomError').innerText = 'Connecting to room...';
     _connectToHost(targetId, /*isReconnect*/ false);
+}
+
+function cancelInitialJoin() {
+    if (!_initialJoinTimer) return;
+
+    _joinTargetId = null;
+    _connGen++;
+    clearTimeout(_initialJoinTimer);
+    _initialJoinTimer = null;
+    _clearProbe();
+
+    const connection = net.conn;
+    const peer = net.peer;
+    net.conn = null;
+    net.peer = null;
+    if (connection) {
+        try { connection.close(); } catch (error) { console.error('[net] failed to cancel join connection', error); }
+    }
+    if (peer) {
+        try { peer.destroy(); } catch (error) { console.error('[net] failed to cancel join peer', error); }
+    }
+
+    $('joinRoomInput').disabled = false;
+    $('joinRoomBtn').disabled = false;
+    $('joinRoomBtn').innerText = 'Connect to lobby';
+    $('joinRoomError').innerText = '';
 }
 
 function _connectToHost(targetId, isReconnect) {
@@ -362,10 +391,29 @@ function _connectToHost(targetId, isReconnect) {
     const stale = () => gen !== _connGen;
     let handshakeDone = false; // set when the host's JOIN_ACK arrives
     let opened = false;
+    let conn = null;
 
     try { if (net.peer) net.peer.destroy(); } catch (e) {}
-    const peer = new Peer(undefined, PEER_CONFIG);
+    net.peer = null;
+    net.conn = null;
+    let peer;
+    try {
+        peer = new Peer(undefined, PEER_CONFIG);
+    } catch (error) {
+        console.error('[net] could not initialize client peer', error);
+        if (isReconnect) {
+            _scheduleReconnect();
+        } else {
+            _failInitialJoin(targetId, gen, null, null, 'Could not connect. Check the room code and try again.');
+        }
+        return;
+    }
     net.peer = peer;
+    if (!isReconnect) {
+        _initialJoinTimer = window.setTimeout(() => {
+            _failInitialJoin(targetId, gen, peer, conn, 'Could not connect to that room. Check the code and try again.');
+        }, INITIAL_JOIN_TIMEOUT_MS);
+    }
 
     peer.on('open', () => {
         if (stale()) return;
@@ -380,7 +428,7 @@ function _connectToHost(targetId, isReconnect) {
         opened = true;
         _log(isReconnect ? 'reconnect: peer open, connecting to host' : 'client peer open, connecting to host');
 
-        const conn = peer.connect(targetId, { reliable: true });
+        conn = peer.connect(targetId, { reliable: true });
         net.conn = conn;
 
         conn.on('open', () => {
@@ -389,15 +437,6 @@ function _connectToHost(targetId, isReconnect) {
             // The Player ID is what tells the host "this is the same player". The host
             // decides new-vs-rejoin from it; the name is display-only.
             conn.send({ type: 'JOIN', name: net.myName, playerId: getLocalPlayerId() });
-
-            if (!isReconnect) {
-                $('lobbyIdLabel').innerText = targetId;
-                $('hostOnlyControls').style.display = 'none';
-                $('hostStartBtn').style.display = 'none';
-                $('clientWaitNotice').style.display = 'block';
-                $('clientWaitNotice').innerText = 'WAITING FOR HOST...';
-                $('botAddBtn').style.display = 'none';
-            }
         });
 
         conn.on('data', (data) => {
@@ -408,8 +447,21 @@ function _connectToHost(targetId, isReconnect) {
             if (type === 'JOIN_ACK') {
                 handshakeDone = true;
                 _reconnectAttempt = 0;
+                if (_initialJoinTimer) {
+                    clearTimeout(_initialJoinTimer);
+                    _initialJoinTimer = null;
+                }
                 if (data.label) net.myName = data.label; // the host-assigned label is authoritative
                 $('lobbyStatusLabel').innerText = 'Connected to host';
+                if (!isReconnect) {
+                    $('joinRoomError').innerText = '';
+                    $('joinRoomInput').disabled = false;
+                    $('joinRoomBtn').disabled = false;
+                    $('joinRoomBtn').innerText = 'Connect to lobby';
+                    $('lobbyIdLabel').innerText = targetId;
+                    $('clientWaitNotice').style.display = 'none';
+                    showScreen('scrLobby');
+                }
                 if (isReconnect) _emitStatus('connected', { rejoined: !!data.rejoined, isReconnect: true });
                 return;
             }
@@ -425,8 +477,25 @@ function _connectToHost(targetId, isReconnect) {
             _dispatchData(data, conn);
         });
 
-        conn.on('close', () => { if (!stale()) _handleHostConnectionLost('close'); });
-        conn.on('error', (err) => { if (!stale()) _handleHostConnectionLost('error', err); });
+        conn.on('close', () => {
+            if (stale()) return;
+            if (!handshakeDone && !isReconnect) {
+                _failInitialJoin(targetId, gen, peer, conn, 'The room closed before you could join. Check the code and try again.');
+            } else {
+                _handleHostConnectionLost('close');
+            }
+        });
+        conn.on('error', (err) => {
+            if (stale()) return;
+            if (!handshakeDone && !isReconnect) {
+                const message = err && err.type === 'peer-unavailable'
+                    ? 'No room found with that code. Check it and try again.'
+                    : 'Could not connect. Check the room code and try again.';
+                _failInitialJoin(targetId, gen, peer, conn, message);
+            } else {
+                _handleHostConnectionLost('error', err);
+            }
+        });
     });
 
     peer.on('disconnected', () => {
@@ -447,11 +516,10 @@ function _connectToHost(targetId, isReconnect) {
             if (isReconnect) {
                 _scheduleReconnect();
             } else {
-                $('lobbyStatusLabel').innerText = 'Could not connect. Check the room code and try again.';
-                $('clientWaitNotice').innerText = 'CONNECTION FAILED';
-                _joinTargetId = null;
-                _connGen++;
-                try { peer.destroy(); } catch (e) {}
+                const message = err && err.type === 'peer-unavailable'
+                    ? 'No room found with that code. Check it and try again.'
+                    : 'Could not connect. Check the room code and try again.';
+                _failInitialJoin(targetId, gen, peer, conn, message);
             }
             return;
         }
@@ -459,6 +527,38 @@ function _connectToHost(targetId, isReconnect) {
         // 'disconnected' handler already deals with. Only rebuild if the data link is gone.
         if (!(net.conn && net.conn.open)) _handleHostConnectionLost('peer-error', err);
     });
+}
+
+function _failInitialJoin(targetId, generation, peer, connection, message) {
+    if (generation !== _connGen || _joinTargetId !== targetId) return;
+
+    _joinTargetId = null;
+    _reconnectAttempt = 0;
+    _connGen++;
+    if (_initialJoinTimer) {
+        clearTimeout(_initialJoinTimer);
+        _initialJoinTimer = null;
+    }
+    if (_reconnectTimer) {
+        clearTimeout(_reconnectTimer);
+        _reconnectTimer = null;
+    }
+    _clearProbe();
+
+    if (net.conn === connection) net.conn = null;
+    if (peer && net.peer === peer) {
+        net.peer = null;
+        try { peer.destroy(); } catch (error) { console.error('[net] failed to close rejected peer', error); }
+    }
+    if (connection) {
+        try { connection.close(); } catch (error) { console.error('[net] failed to close rejected connection', error); }
+    }
+
+    $('joinRoomError').innerText = message;
+    $('joinRoomInput').disabled = false;
+    $('joinRoomBtn').disabled = false;
+    $('joinRoomBtn').innerText = 'Connect to lobby';
+    showScreen('scrJoin');
 }
 
 // Client lost its connection to the host. Reconnect with backoff; the host
@@ -569,6 +669,7 @@ function disconnectPeer() {
     _joinTargetId = null; // cancel any pending/future auto-reconnect
     _reconnectAttempt = 0;
     _connGen++;           // every handler of the peer being torn down is now stale
+    if (_initialJoinTimer) { clearTimeout(_initialJoinTimer); _initialJoinTimer = null; }
     if (_reconnectTimer) { clearTimeout(_reconnectTimer); _reconnectTimer = null; }
     _clearProbe();
     if (_hostSignalTimer) { clearTimeout(_hostSignalTimer); _hostSignalTimer = null; }

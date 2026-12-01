@@ -1,5 +1,5 @@
 // ── VIBRATIONS ────────────────────────────────────────────────────────────────
-// Centralized haptic feedback for Insight (Classic Mode + Coin Mode).
+// Centralized haptic feedback for OpenSight.
 // This is the ONLY file that should call navigator.vibrate / navigator.mozVibrate.
 // Every other file calls Vibrations.<name>() instead.
 //
@@ -14,6 +14,7 @@ const Vibrations = {
     _lastPreviewAt: 0,
     _lastChargeAt: 0,
     _lastPhoneSliderAt: 0,
+    _requestCount: 0,
 
     _getApi() {
         if (typeof navigator === 'undefined') return null;
@@ -47,28 +48,61 @@ const Vibrations = {
         if (now - this._lastPhoneSliderAt < 160) return false;
         this._lastPhoneSliderAt = now;
         const normalizedLevel = Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0;
-        this._raw(Math.round(8 + normalizedLevel * 42));
-        return true;
+        return this._raw(Math.round(8 + normalizedLevel * 42)) !== false;
+    },
+    unsupportedMessage() {
+        const userAgent = navigator.userAgent || '';
+        const isAppleMobile = /iPhone|iPad|iPod/i.test(userAgent) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        if (isAppleMobile) {
+            return 'iPhone browsers do not expose haptics to webpages. A native iOS app or wrapper is required to use the Taptic Engine.';
+        }
+        if (window.isSecureContext === false) {
+            return 'Web vibration is unavailable on this connection. Open OpenSight over HTTPS or localhost.';
+        }
+        return 'This browser does not expose web vibration. On Android, try a current version of Chrome or Samsung Internet.';
+    },
+    test() {
+        const hint = document.getElementById('vibrationHint');
+        const setHint = message => {
+            if (hint) hint.textContent = message;
+        };
+        if (window.isSecureContext === false || !this.isSupported()) {
+            setHint(this.unsupportedMessage());
+            return false;
+        }
+        if (!this.enabled || this.intensity === 0) {
+            setHint('Vibrations are off. Increase the intensity slider to test them.');
+            return false;
+        }
+        const result = this._raw([45, 60, 45], true);
+        setHint(result
+            ? 'The browser accepted the request. If you felt nothing, enable system vibration and turn off Do Not Disturb or power restrictions.'
+            : 'The browser rejected the request. Keep this page visible and check browser and device vibration settings.');
+        return result === true;
     },
 
-    // Low-level primitive. Safe no-op if vibration is unsupported or disabled.
-    _raw(pattern) {
-        if (!this.enabled || this.intensity === 0) return;
+    // The browser requires sticky activation; transient userActivation.isActive
+    // incorrectly blocks haptics triggered after asynchronous game events.
+    _raw(pattern, bypassCooldown) {
+        if (!this.enabled || this.intensity === 0 || window.isSecureContext === false) return false;
         const api = this._getApi();
-        if (!api) return;
+        if (!api) return false;
         const now = Date.now();
-        if (now - this._lastCallAt < 80) return;
-        if (navigator.userActivation && navigator.userActivation.isActive === false) return;
+        if (!bypassCooldown && now - this._lastCallAt < 80) return null;
         const scaledPattern = Array.isArray(pattern)
             ? pattern.map((duration, index) => index % 2 === 0
                 ? Math.max(1, Math.round(duration * this.intensity))
                 : duration)
             : Math.max(1, Math.round(pattern * this.intensity));
-        this._lastCallAt = now;
+        this._requestCount += 1;
         try {
-            api(scaledPattern);
+            if (api(scaledPattern) === false) return false;
+            this._lastCallAt = now;
+            return true;
         } catch (error) {
-            // Browsers may expose the API but reject calls in restricted contexts.
+            console.warn('[haptics] browser rejected a vibration request', error);
+            return false;
         }
     },
 
@@ -76,7 +110,7 @@ const Vibrations = {
     tap()      { this._raw(45); },               // light UI tap (join/late-join)
     click()    { this._raw(35); },               // standard button press
     success()  { this._raw([20, 30, 40]); },      // winner/favorite selected (was inline Vibrate.buzz([20,30,40]))
-    coinFlip() { this._raw([15, 40, 15, 40]); },  // Coin Mode: tap-to-flip the coin
+    coinFlip() { this._raw([15, 40, 15, 40]); },  // Spotlight Coin Toss: tap-to-flip the coin
 
     // Generic escape hatch, kept for parity with the old Vibrate.buzz(pattern) API
     // in case any external/legacy code still calls it directly.
@@ -95,10 +129,14 @@ window.Vibrate = Vibrations;
 
 document.addEventListener('click', event => {
     const target = event.target instanceof Element
-        ? event.target.closest('button, .circle-btn, .deck-pill, .round-pill, .game-setting-toggle, .player-pill, .btn-cat')
+        ? event.target.closest('button, summary, [role="button"], [role="option"], [role="switch"], .circle-btn, .deck-pill, .round-pill, .game-setting-toggle, .player-pill, .btn-cat, .lobby-select-trigger, .lobby-select-option')
         : null;
-    if (!target || target.hasAttribute('disabled') ||
+    if (!event.isTrusted || !target || target.hasAttribute('disabled') ||
+        target.dataset.haptic === 'none' ||
         target.getAttribute('aria-disabled') === 'true' ||
-        target.dataset.haptic === 'none') return;
-    Vibrations.click();
-});
+        target.disabled) return;
+    const requestCount = Vibrations._requestCount;
+    window.setTimeout(() => {
+        if (Vibrations._requestCount === requestCount) Vibrations.click();
+    }, 0);
+}, true);

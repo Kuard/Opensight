@@ -1,14 +1,19 @@
 # OpenSight
 
-OpenSight is a browser-based party game with Classic, Coin, Casino, Blackjack,
-and Openbox modes. It uses PeerJS data connections for peer-to-peer rooms and
-loads question pools from local JSON files.
+OpenSight is a browser-based party game with Classic, Spotlight, Casino, Openbox, and
+Confessions modes. Spotlight offers Coin Toss and Reputation types; Casino
+includes a separate Blackjack activity. It uses PeerJS data connections for
+peer-to-peer rooms and loads question pools from local JSON files.
 
 Player text supports Unicode and emoji. The UI uses emoji sparingly and includes
 system emoji font fallbacks for cards and other player-provided text. Browser
 haptics are best-effort: a device's haptic hardware alone does not guarantee
 that its browser exposes the Vibration API, and browser policies/settings may
-still suppress vibration.
+still suppress vibration. iPhone browsers do not expose webpage haptics, so
+Taptic Engine feedback requires a native iOS app or wrapper. On supported
+browsers, open OpenSight's phone settings and use **Test vibration** to check
+whether the browser accepts a request; the operating system may still suppress
+it.
 
 ## Run
 
@@ -29,10 +34,17 @@ game can be uploaded together without preserving asset subfolders.
 - `blackjack.css` owns the dedicated Blackjack screen and table layout.
 - `game.js` owns Classic Mode state, rounds, scoring, game-level messages, and
   notebook page turns that reveal the lobby and gameplay screens.
+- `animations.js` and `animations.css` own shared animation playback, CSS
+  keyframes and animation rules, and reduced-motion behavior.
+- `socialModes.js` coordinates Confessions round state, PeerJS messages,
+  timers, player roster, and scores.
+- `confessions.js` and `reputation.js` own their mode-specific question and
+  scoring rules. `cards.js` provides the shared card reveal.
 - `gambling.js` owns Classic Mode slot rewards, lobby toggle synchronization,
   and the repeatable Casino phone slot machine.
 - `gambling.css` owns the slot-machine lobby toggle and gambling screen styling.
-- `coinMode.js` owns Coin Mode state, questions, and phase transitions.
+- `coinMode.js` owns Spotlight type selection, Coin Toss and Reputation round
+  state, private voting, phone rendering, and transitions.
 - `openbox.js` owns Openbox round state, host-authoritative submissions and
   voting, scoring, and phase transitions; `openbox_questions.json` contains its
   Open Answer prompts and True/False statements.
@@ -43,10 +55,39 @@ game can be uploaded together without preserving asset subfolders.
   controls; the controls never affect game or device settings. `phone.css` also
   styles the notebook cover and shared notebook-paper page surfaces.
 - `theme.css` contains shared design tokens; `design-system.css` applies the
-  common visual language, control styling, contrast, and notebook motion on top
-  of the page- and component-specific styles.
-- `questions.json` and `target_questions.json` are the Classic and Coin Mode
-  question pools.
+  common visual language, control styling, and contrast on top of the page- and
+  component-specific styles.
+- `questions.json` and `target_questions.json` are the Classic and Spotlight
+  Coin Toss question pools.
+- Classic category keys in `questions.json` match the lobby dropdown names:
+  Party, Trouble, Spicy, Deep, Flirt, Trash, NSFW (adults only), and Mixed.
+  Mixed is assembled from the other Classic pools.
+- `social_questions.json` contains separate Confessions and Reputation
+  questions, grouped by the existing category names.
+
+Confessions selects a prompt from its own `classic`, `trouble`, `deep`, `trash`,
+and adults-only `nsfw` categories in `social_questions.json`. The `nsfw`
+prompts are suggestive but non-explicit and should only be used by consenting
+adults; players can pass. Everyone sees the same question,
+then privately chooses a subject and writes one response; the subject's name
+replaces `[Subject]` or `{subject}` in that player's prompt. Once all responses
+are submitted, the lobby sees each anonymous submission once in shuffled
+order; everyone except its writer guesses both the writer and subject, with
+the same player disallowed as both guesses. The final reveal uses the shared
+Classic card pile to show each response, author, subject, and which players
+guessed each correctly. Each correct guess awards one point.
+Confession bots use category-specific responses and avoid repeating an answer
+in a round while unused options remain. The queue is based on actual
+submissions rather than fixed slots.
+
+Reputation is a selectable Spotlight type alongside Coin Toss. It uses separate
+`Who ...?` prompts from its own category arrays, including an adults-only
+`nsfw` set. Voting and the results chart run inside the Spotlight phone app.
+It excludes each voter from their own choices and keeps votes private until
+the reveal. Correct Confessions writer/subject guesses and each Reputation
+vote received add one point to the shared game scores. Both modes use their
+own `nsfw` prompts rather than borrowing from the existing adult question
+decks.
 
 While waiting in the lobby, any player can open the separate Blackjack screen,
 join or leave the table, and return to the lobby at any time. The first human
@@ -109,10 +150,13 @@ only on your own screen; other players' votes remain private. Community voting
 still uses a long press on the centered card. A +15-second boost is banked up
 to one charge, persists across rounds, and can be activated manually at any
 time before submitting a card. The separate Casino-mode phone slot can be spun
-repeatedly while the room is in its lobby. Coin Mode uses balanced subject
+repeatedly while the room is in its lobby. Spotlight's lobby type selector
+chooses between Coin Toss and Reputation. Coin Toss uses balanced subject
 selection. The subject chooses Heads or Tails privately before picking a target;
 choosing a target starts the coin flip automatically on every phone, with a
 phone notification naming the chosen player. A matching side protects the
-prompt, while the other side reveals it. Coin Mode has no gambling and ends
-without a points or winner board. Browser vibration is optional and may be
-unavailable due to device or browser restrictions.
+prompt, while the other side reveals it. Coin Toss has no gambling and ends
+without a points or winner board. Its Reputation type uses private votes and
+awards 1 point per vote received. Voting and results are presented in the same
+Spotlight phone app as the toss controls. Browser vibration is optional and may
+be unavailable due to device or browser restrictions.

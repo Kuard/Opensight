@@ -178,7 +178,6 @@ button,
     background: conic-gradient(from -90deg, var(--mark) 0deg var(--selection-draw), transparent var(--selection-draw) 360deg);
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
     mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-    animation: drawSelectionRing .65s cubic-bezier(.22, .75, .25, 1) forwards;
 }
 .deck-pill.active::before { z-index: 2; }
 .deck-icon {
@@ -221,21 +220,10 @@ button,
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
     mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
     pointer-events: none;
-    animation: drawSelectionRing .65s cubic-bezier(.22, .75, .25, 1) forwards;
 }
 .round-sub { font-size: 16px; font-weight: 400; color: var(--ink-soft); }
 .round-grid .round-pill.active .round-val,
 .round-grid .round-pill.active .round-sub { color: var(--ink); }
-
-@property --selection-draw {
-    syntax: "<angle>";
-    inherits: false;
-    initial-value: 0deg;
-}
-
-@keyframes drawSelectionRing {
-    to { --selection-draw: 1turn; }
-}
 
 #modeSelectionContainer {
     background: transparent !important;
@@ -302,9 +290,6 @@ button,
     stroke-dasharray: 420; stroke-dashoffset: 420; opacity: 0;
 }
 #btnModeCoin .mode-ring ellipse { stroke: var(--neon-cyan); }
-#btnModeClassic.active .mode-ring ellipse,
-#btnModeCoin.active .mode-ring ellipse { animation: drawModeRing .65s cubic-bezier(.22, .75, .25, 1) forwards; }
-@keyframes drawModeRing { to { stroke-dashoffset: 0; opacity: .95; } }
 #btnModeClassic:hover,
 #btnModeCoin:hover { box-shadow: 3px 6px 9px var(--shadow); }
 #btnModeClassic:focus-visible,
@@ -361,16 +346,3 @@ button,
 .settings-card .modal-actions { gap: 10px; }
 .settings-card > .btn-main { width: 100%; }
 
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-        scroll-behavior: auto !important;
-        animation-duration: .01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: .01ms !important;
-    }
-    #btnModeClassic.active .mode-ring ellipse,
-    #btnModeCoin.active .mode-ring ellipse { stroke-dashoffset: 0; opacity: .95; }
-    .deck-pill.active::before,
-    .theme-opt.active::before,
-    .round-grid .round-pill.active .round-val::after { --selection-draw: 1turn; }
-}

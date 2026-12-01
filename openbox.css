@@ -418,6 +418,27 @@
     margin: 0 0 2px;
 }
 
+#scrLobby .openbox-timer-control[hidden] {
+    display: none !important;
+}
+
+#scrLobby #classicOnlyControls > .game-setting-toggle[hidden] + .classic-lobby-timers {
+    margin-top: 8px;
+}
+
+#scrLobby .reputation-no-writing {
+    cursor: default;
+}
+
+#scrLobby .reputation-no-writing-message {
+    display: flex;
+    min-height: 32px;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-soft);
+    font-size: 10px;
+}
+
 .openbox-timer-control {
     display: flex !important;
     flex-direction: column;
@@ -605,8 +626,3 @@
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .openbox-progress-fill {
-        transition-duration: .01ms;
-    }
-}

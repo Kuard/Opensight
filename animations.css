@@ -1,0 +1,305 @@
+@property --selection-draw {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
+:root {
+    --motion-fast: 220ms;
+    --motion-ui: 300ms;
+    --motion-card: 600ms;
+    --motion-screen: 720ms;
+    --motion-ease-out: cubic-bezier(.22, .75, .25, 1);
+    --motion-ease-spring: cubic-bezier(.16, 1, .3, 1);
+}
+
+.btn-main,
+.btn-secondary,
+.btn-outline,
+.circle-btn,
+.notebook-choice,
+.cover-open-button,
+.cover-leave-button,
+.openbox-answer-option,
+.phone-control,
+.phone-suggestion,
+.matrix-pill,
+.deck-pill,
+.round-pill,
+.card-copy-btn {
+    transition-duration: var(--motion-ui);
+    transition-timing-function: var(--motion-ease-out);
+}
+
+.reveal-card-scene {
+    transition-timing-function: var(--motion-ease-spring);
+}
+
+.reveal-card-inner {
+    transition-duration: var(--motion-card);
+    transition-timing-function: var(--motion-ease-spring);
+}
+
+@keyframes drawSelectionRing {
+    to { --selection-draw: 1turn; }
+}
+
+@keyframes drawModeRing {
+    to { stroke-dashoffset: 0; opacity: .95; }
+}
+
+@keyframes cardPaperSettle {
+    from { filter: drop-shadow(0 11px 14px rgba(10, 23, 28, .22)); }
+    to { filter: drop-shadow(0 7px 5px rgba(13, 26, 31, .2)); }
+}
+
+@keyframes winnerCardPulse {
+    0%, 100% { transform: rotateY(180deg) scale(1) rotateZ(0); }
+    62% { transform: rotateY(180deg) scale(1.035) rotateZ(-.7deg); }
+}
+
+@keyframes edgePulse {
+    0% {
+        box-shadow: inset 0 0 0 2px #fff0a7, inset 0 0 0 5px #a76e1a,
+            inset 0 8px 12px rgba(255, 255, 255, .48), inset 0 -12px 13px rgba(48, 28, 4, .48);
+    }
+    100% {
+        box-shadow: inset 0 0 0 2px #fff0a7, inset 0 0 0 5px #a76e1a,
+            inset 0 8px 12px rgba(255, 255, 255, .48), inset 0 -12px 13px rgba(48, 28, 4, .48),
+            0 0 16px var(--mark);
+    }
+}
+
+@keyframes slotResultSettle {
+    from { transform: translateY(-10px); opacity: .65; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes notebookRise {
+    from {
+        opacity: 0;
+        transform: translate3d(-5vw, 0, 0) scale(.98) rotateZ(-.8deg);
+    }
+    72% {
+        opacity: 1;
+        transform: translate3d(.6vw, 0, 0) scale(1.004) rotateZ(.1deg);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1) rotateZ(0);
+    }
+}
+
+@keyframes notebookPageDrift {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-1px); }
+}
+
+@keyframes notebookGlow {
+    0%, 100% { opacity: .6; transform: scale(.985); }
+    50% { opacity: .84; transform: scale(1.015); }
+}
+
+@keyframes oledGreenLineFlicker {
+    0%, 88%, 100% { opacity: .9; }
+    90% { opacity: .45; }
+    92% { opacity: 1; }
+}
+
+@keyframes phoneShake {
+    0%, 100% { transform: translateX(0) rotate(0); }
+    20% { transform: translateX(calc(var(--phone-shake-distance, 1.5px) * -1)) rotate(-.2deg); }
+    40% { transform: translateX(var(--phone-shake-distance, 1.5px)) rotate(.16deg); }
+    60% { transform: translateX(calc(var(--phone-shake-distance, 1.5px) * -.55)) rotate(-.1deg); }
+    80% { transform: translateX(calc(var(--phone-shake-distance, 1.5px) * .3)) rotate(.05deg); }
+}
+
+@keyframes phoneGlitch {
+    0%, 100% { filter: hue-rotate(0) contrast(1); transform: translateX(0); }
+    28% { filter: hue-rotate(22deg) contrast(1.12); transform: translateX(-1px); }
+    54% { filter: hue-rotate(-16deg) contrast(1.16); transform: translateX(1px); }
+    78% { filter: hue-rotate(8deg) contrast(1.04); transform: translateX(-.5px); }
+}
+
+@keyframes notebookChoiceReveal {
+    from { opacity: 0; transform: translateY(8px) scale(.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes notebookPageZoom {
+    0% { opacity: 0; transform: perspective(1100px) scale(.94) rotateX(3deg) translateY(14px); }
+    68% { opacity: 1; transform: perspective(1100px) scale(1.008) rotateX(-.5deg) translateY(-2px); }
+    100% { opacity: 1; transform: perspective(1100px) scale(1) rotateX(0) translateY(0); }
+}
+
+@keyframes notebookPageEnter {
+    0% { opacity: 0; transform: translate3d(1.6%, 8px, 0) scale(.992); }
+    68% { opacity: 1; transform: translate3d(-.15%, -1px, 0) scale(1.001); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes notebookPageSlideOut {
+    from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    to { opacity: 0; transform: translate3d(-1.4%, -4px, 0) scale(.996); }
+}
+
+.deck-pill.active::before,
+.theme-opt.active::before,
+.round-grid .round-pill.active .round-val::after {
+    animation: drawSelectionRing var(--motion-card) var(--motion-ease-out) forwards;
+}
+
+#btnModeClassic.active .mode-ring ellipse,
+#btnModeCoin.active .mode-ring ellipse {
+    animation: drawModeRing var(--motion-card) var(--motion-ease-out) forwards;
+}
+
+.reveal-card-scene.winner-selected .reveal-card-inner {
+    animation: winnerCardPulse var(--motion-card) var(--motion-ease-spring) both;
+}
+
+.reveal-card-scene.is-arriving .reveal-card-face {
+    animation: cardPaperSettle var(--motion-card) var(--motion-ease-out) both;
+}
+
+.neon-coin.edge-landing .coin-face {
+    animation: edgePulse 1.6s ease-in-out infinite alternate;
+}
+
+.notebook-stage::before {
+    animation: notebookGlow 8s ease-in-out infinite;
+}
+
+.green-notebook::before {
+    animation: notebookPageDrift 7s ease-in-out infinite;
+}
+
+.green-notebook.is-rising {
+    animation: notebookRise 800ms var(--motion-ease-spring) both;
+}
+
+.green-notebook.is-rising.is-intro {
+    animation-delay: 0s;
+}
+
+.green-notebook.is-opening {
+    animation: none;
+}
+
+.green-notebook.is-opening .notebook-choice {
+    animation: notebookChoiceReveal 520ms var(--motion-ease-spring) both;
+}
+
+.green-notebook.is-opening .notebook-host {
+    animation-delay: 260ms;
+}
+
+.green-notebook.is-opening .notebook-join {
+    animation-delay: 360ms;
+}
+
+.open-notebook-page {
+    animation: notebookPageZoom 800ms var(--motion-ease-spring) both;
+}
+
+.screen.notebook-transition-incoming,
+.screen.page-turn-enter {
+    transform-origin: center left;
+    animation: notebookPageEnter var(--motion-screen) var(--motion-ease-spring) both;
+}
+
+.green-notebook.notebook-page-leaving,
+.open-notebook-page.notebook-page-leaving,
+.lobby-notebook-page.notebook-page-leaving,
+.screen.notebook-page-leaving {
+    animation: notebookPageSlideOut var(--motion-screen) var(--motion-ease-out) both;
+}
+
+.phone-device.is-shaking {
+    animation: phoneShake 320ms var(--motion-ease-out);
+}
+
+.phone-screen.phone-glitch {
+    animation: phoneGlitch 480ms ease-in-out;
+}
+
+.phone-screen.is-broken::before {
+    animation: oledGreenLineFlicker 2.8s steps(2, end) infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .btn-main:not(:disabled):hover,
+    .btn-secondary:not(:disabled):hover,
+    .btn-outline:not(:disabled):hover,
+    .circle-btn:not(:disabled):hover,
+    .notebook-choice:not(:disabled):hover,
+    .cover-open-button:not(:disabled):hover,
+    .cover-leave-button:not(:disabled):hover {
+        transform: translateY(-2px);
+    }
+
+    .btn-main:not(:disabled):active,
+    .btn-secondary:not(:disabled):active,
+    .btn-outline:not(:disabled):active,
+    .circle-btn:not(:disabled):active,
+    .notebook-choice:not(:disabled):active,
+    .cover-open-button:not(:disabled):active,
+    .cover-leave-button:not(:disabled):active,
+    .openbox-answer-option:not(:disabled):active {
+        transition-duration: var(--motion-fast);
+        transform: translateY(1px) scale(.99);
+    }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .reveal-card-scene.pos-center .reveal-card-face {
+        transition: filter var(--motion-ui) var(--motion-ease-out);
+    }
+
+    .reveal-card-scene.pos-center:hover .reveal-card-face,
+    .reveal-card-scene.pos-center:focus-visible .reveal-card-face {
+        filter: drop-shadow(0 10px 11px rgba(13, 26, 31, .24)) brightness(1.015);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+
+    #btnModeClassic.active .mode-ring ellipse,
+    #btnModeCoin.active .mode-ring ellipse {
+        stroke-dashoffset: 0;
+        opacity: .95;
+    }
+
+    .deck-pill.active::before,
+    .theme-opt.active::before,
+    .round-grid .round-pill.active .round-val::after {
+        --selection-draw: 1turn;
+    }
+
+    .reveal-card-scene,
+    .reveal-card-inner,
+    .reveal-card-scene.is-arriving .reveal-card-face,
+    .reveal-card-scene.winner-selected .reveal-card-inner {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .phone-screen.is-broken::before,
+    .notebook-stage::before,
+    .notebook-stage::after,
+    .green-notebook::before {
+        animation: none;
+    }
+
+    .green-notebook.is-rising.is-intro {
+        animation-delay: 0s;
+    }
+}

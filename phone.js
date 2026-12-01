@@ -1,3 +1,9 @@
+const PHONE_GEMINI_ERROR_CHANCE = 0.04;
+const PHONE_GEMINI_ERROR_MESSAGES = [
+    "Oops, I hit a small snag while putting that answer together. Try asking again?",
+    "Sorry, I lost that thought for a moment. Send your question once more and I'll try again."
+];
+
 const Phone = {
     homePresses: 0,
     crackPresses: 0,
@@ -6,6 +12,7 @@ const Phone = {
     eventTimer: null,
     notificationTimer: null,
     shutdownTimer: null,
+    freezeTimer: null,
     controlView: null,
     infoView: null,
     settingsView: null,
@@ -74,6 +81,15 @@ const Phone = {
                 selectors: [
                     '.lobby-header', '#coinTapInstruction', '.coin-stage',
                     '#coinOutcomeBanner', '#coinRevealedQuestionCard', '#coinNextRoundBtn'
+                ]
+            },
+            {
+                id: 'phoneCoinReputationPanel',
+                source: 'scrCoinReputation',
+                selectors: [
+                    '.lobby-header', '#coinReputationRound', '#coinReputationTimer',
+                    '.prompt-box', '.section-title', '#coinReputationActions',
+                    '#coinReputationStatus', '#coinReputationChart', '#coinReputationNextBtn'
                 ]
             }
         ];
@@ -236,7 +252,7 @@ const Phone = {
         this.activeApp = 'coin';
         this.showCoinPhase(phase);
         const isSubject = typeof net !== 'undefined' && net.myName === coinState.subject;
-        if (!isSubject && phase !== 'flip') {
+        if (!isSubject && phase !== 'flip' && phase !== 'reputation') {
             this.homeReturnApp = 'coin';
             this.activeApp = 'controls';
             this.updateReturnToGame();
@@ -254,7 +270,8 @@ const Phone = {
         const panels = {
             target: 'phoneCoinTargetPanel',
             side: 'phoneCoinSidePanel',
-            flip: 'phoneCoinFlipPanel'
+            flip: 'phoneCoinFlipPanel',
+            reputation: 'phoneCoinReputationPanel'
         };
         Object.values(panels).forEach(id => {
             const panel = document.getElementById(id);
@@ -360,7 +377,7 @@ const Phone = {
         if (control === 'rotation') document.getElementById('phoneDevice').classList.toggle('is-rotation-locked', enabled);
 
         this.notify(`${name} ${enabled ? 'on' : 'off'}.`, true);
-        this.hapticFallback(45);
+        this.hapticFallback();
     },
 
     updateStatusIcons() {
@@ -379,10 +396,7 @@ const Phone = {
         }
         const vibrated = window.Vibrations && window.Vibrations.phoneSlider(level);
         if (!vibrated) {
-            device.classList.remove('is-shaking');
-            void device.offsetWidth;
-            device.classList.add('is-shaking');
-            window.setTimeout(() => device.classList.remove('is-shaking'), 220);
+            Animations.replay(device, 'is-shaking');
         }
     },
 
@@ -391,16 +405,13 @@ const Phone = {
         if (screen) screen.style.filter = `brightness(${0.7 + level * 0.75})`;
     },
 
-    hapticFallback(duration) {
+    hapticFallback() {
         if (window.Vibrations && window.Vibrations.isSupported()) {
             window.Vibrations.phoneSlider(0.35);
             return;
         }
         const device = document.getElementById('phoneDevice');
-        device.classList.remove('is-shaking');
-        void device.offsetWidth;
-        device.classList.add('is-shaking');
-        window.setTimeout(() => device.classList.remove('is-shaking'), duration + 100);
+        Animations.replay(device, 'is-shaking');
     },
 
     getHelpContext(overrides = {}) {
@@ -412,35 +423,54 @@ const Phone = {
         const mode = overrides.mode || (lobbyIsActive && modeSelect
             ? modeSelect.value
             : gameRoom && gameRoom.gameMode) || 'classic';
-        const roomCategory = !gameRoom ? 'classic'
-            : mode === 'coin' ? gameRoom.coinCategory
+        const coinModeType = overrides.coinModeType ||
+            (gameRoom && gameRoom.coinModeConfig && gameRoom.coinModeConfig.type) ||
+            'coinToss';
+        const defaultCategory = mode === 'classic' ? 'Party' : 'classic';
+        const roomCategory = !gameRoom ? defaultCategory
+            : mode === 'coin'
+                ? coinModeType === 'reputation' ? gameRoom.currentCategory : gameRoom.coinCategory
                 : mode === 'casino' ? gameRoom.casinoCategory
                     : mode === 'openbox' && gameRoom.openboxConfig
                         ? gameRoom.openboxConfig.category
                         : gameRoom.currentCategory;
         const categoryValues = {
-            classic: ['classic', 'trouble', 'spicy', 'deep', 'flirt', 'trash', 'nsfw', 'misc'],
-            coin: ['Party', 'Spicy', 'Deep'],
+            classic: CLASSIC_CATEGORY_DEFINITIONS.map(({ value }) => value),
+            coin: coinModeType === 'reputation'
+                ? CoinMode.getReputationCategories()
+                : ['Party', 'Spicy', 'Deep'],
             casino: ['slots', 'blackjack'],
+            confessions: ['classic', 'trouble', 'deep', 'trash', 'nsfw'],
+            reputation: ['classic', 'trouble', 'deep', 'trash', 'nsfw'],
             openbox: ['classic', 'spicy', 'deep', 'nsfw']
         };
         const lobbyCategory = lobbyIsActive && categorySelect &&
             categoryValues[mode] && categoryValues[mode].includes(categorySelect.value)
             ? categorySelect.value
             : roomCategory;
-        const category = overrides.category || lobbyCategory || 'classic';
-        const modeNames = { classic: 'Classic', coin: 'Coin Mode', casino: 'Casino', openbox: 'Openbox' };
+        const category = overrides.category || lobbyCategory || defaultCategory;
+        const modeNames = {
+            classic: 'Classic',
+            coin: 'Spotlight',
+            casino: 'Casino',
+            openbox: 'Openbox',
+            confessions: 'Confessions',
+            reputation: 'Reputation'
+        };
         const categoryNames = {
-            classic: {
-                classic: 'Party', trouble: 'Trouble', spicy: 'Spicy', deep: 'Deep',
-                flirt: 'Flirt', trash: 'Trash', nsfw: 'NSFW', misc: 'Mixed'
-            },
-            coin: { Party: 'Party', Spicy: 'Spicy', Deep: 'Deep' },
+            classic: CLASSIC_CATEGORY_NAMES,
+            coin: coinModeType === 'reputation'
+                ? Object.fromEntries(CoinMode.getReputationCategories()
+                    .map(category => [category, getSocialCategoryLabel(category)]))
+                : { Party: 'Party', Spicy: 'Spicy', Deep: 'Deep' },
             casino: { slots: 'Slot Machine', blackjack: 'Blackjack' },
+            confessions: { classic: 'Classic', trouble: 'Trouble', deep: 'Deep', trash: 'Trash', nsfw: 'NSFW (18+)' },
+            reputation: { classic: 'Classic', trouble: 'Trouble', deep: 'Deep', trash: 'Trash', nsfw: 'NSFW (18+)' },
             openbox: { classic: 'Classic', spicy: 'Spicy', deep: 'Deep', nsfw: 'NSFW (18+)' }
         };
         return Object.assign({
             mode,
+            coinModeType,
             category,
             modeName: modeNames[mode] || 'Classic',
             categoryName: (categoryNames[mode] && categoryNames[mode][category]) || category || 'Party'
@@ -459,48 +489,28 @@ const Phone = {
         this.returnApp = this.activeApp === 'info' ? this.returnApp : this.activeApp;
         const modeRules = {
             classic: 'Everyone except the current subject writes an answer to the prompt. The subject reveals the cards and picks a favorite; the room can vote when that option is enabled.',
-            coin: 'The subject secretly chooses Heads or Tails, then picks a target. The coin starts flipping automatically on every phone as soon as the target is picked; a matching side protects the answer, while the other side reveals it.',
+            coin: resolved.coinModeType === 'reputation'
+                ? 'Everyone sees the same question and privately votes on their Spotlight phone for one other player; you cannot vote for yourself. Votes stay hidden until voting ends, then the distribution is revealed. Each vote gives 1 point to the player selected.'
+                : 'The subject secretly chooses Heads or Tails, then picks a target. The coin starts flipping automatically on every phone as soon as the target is picked; a matching side protects the answer, while the other side reveals it.',
             casino: resolved.category === 'blackjack'
                 ? 'Join the table, receive two cards, then hit or stand. The closest hand to 21 wins; going over 21 busts.'
                 : 'Open the Slot Machine app on this phone and spin as many times as you like. Matching symbols are a jackpot. No bot or second player is needed.',
+            confessions: 'Everyone gets the same question, chooses another player to write about, and submits an anonymous response. Each response is played in shuffled order to every player except its writer; viewers guess the writer and subject. Each correct guess is worth 1 point, and the reveal shows who wrote what and who guessed correctly.',
+            reputation: 'Everyone sees the same question and privately votes for one other player; you cannot vote for yourself. Votes stay hidden until voting ends, then the distribution is revealed. Each vote gives 1 point to the player selected.',
             openbox: 'True/False: one subject writes a question or statement and marks its truth; correct predictions and each player fooled earn 1 point. Open Answer: correct predictions earn 1 point, and an answer author earns 1 for each other player who chooses their answer. Reveals show who voted for each answer.'
         };
-        const categoryRules = {
-            classic: {
-                classic: 'Party prompts are light, quick questions designed for funny answers.',
-                trouble: 'Trouble prompts invite mischievous answers. Keep them playful and respect the room.',
-                spicy: 'Spicy prompts are more daring. Skip anything that makes you uncomfortable.',
-                deep: 'Deep prompts are reflective. Share only what you are comfortable sharing.',
-                flirt: 'Flirt prompts are playful. Keep it consensual and comfortable for everyone.',
-                trash: 'Trash prompts are silly, chaotic, and intentionally low-stakes.',
-                nsfw: 'NSFW prompts are intended for adults only. Make sure everyone in the room is comfortable.',
-                misc: 'Mixed draws from a variety of prompt styles.'
-            },
-            coin: {
-                Party: 'Party Coin prompts are light scenarios. Pick a target, choose a side, then flip.',
-                Spicy: 'Spicy Coin prompts are more daring. Pick a target and side, and skip anything uncomfortable.',
-                Deep: 'Deep Coin prompts are reflective. Choose what you are comfortable sharing before the flip.'
-            },
-            casino: {
-                slots: 'Spin as many times as you like. Three matching symbols make a jackpot.',
-                blackjack: 'Blackjack is a shared table: join, then compete for the best hand without going over 21.'
-            },
-            openbox: {
-                classic: 'Light bluffing prompts for the whole room.',
-                spicy: 'Playful, bolder prompts; skip anything uncomfortable.',
-                deep: 'Reflective prompts; share only what you choose.',
-                nsfw: 'Adults-only, more explicit prompts. Keep consent and boundaries clear.'
-            }
-        };
         const modeAnswer = modeRules[resolved.mode] || modeRules.classic;
-        const categoryAnswer = (categoryRules[resolved.mode] && categoryRules[resolved.mode][resolved.category])
-            || modeAnswer;
+        const categoryMode = resolved.mode === 'coin' && resolved.coinModeType === 'reputation'
+            ? 'reputation'
+            : resolved.mode;
+        const categoryAnswer = (LOBBY_CATEGORY_DESCRIPTIONS[categoryMode] || {})[resolved.category]
+            || `${resolved.categoryName} prompts for ${resolved.modeName}.`;
         const kind = resolved.kind || 'overview';
         const answer = kind === 'mode'
             ? modeAnswer
             : kind === 'category'
-                ? `${resolved.categoryName} in ${resolved.modeName}: ${categoryAnswer}`
-                : `${resolved.modeName}: ${modeAnswer}\n\n${resolved.categoryName}: ${categoryAnswer}`;
+                ? categoryAnswer
+                : `${modeAnswer}\n\n${categoryAnswer}`;
         const openingQuestion = kind === 'mode'
             ? `Explain ${resolved.modeName}`
             : kind === 'category'
@@ -524,7 +534,20 @@ const Phone = {
         const input = document.getElementById('phoneInfoInput');
         if (input) input.value = '';
         this.openApp('info');
-        this.addInfoTurn(openingQuestion, answer);
+        this.addInfoTurn(openingQuestion, this.varyInfoAnswer(answer));
+    },
+
+    pickInfoVariant(variants) {
+        return variants[Math.floor(Math.random() * variants.length)];
+    },
+
+    varyInfoAnswer(answer) {
+        const endings = [
+            '',
+            "\n\nThat's the gist.",
+            '\n\nWant more detail? Ask about turns, points, or bots.'
+        ];
+        return `${answer}${this.pickInfoVariant(endings)}`;
     },
 
     renderSuggestions() {
@@ -619,7 +642,10 @@ const Phone = {
             this.updateSuggestionSelection();
         }
         const context = this.infoContext || this.getHelpContext();
-        this.addInfoTurn(question, this.answerInfoQuestion(question, context));
+        const answer = Math.random() < PHONE_GEMINI_ERROR_CHANCE
+            ? this.pickInfoVariant(PHONE_GEMINI_ERROR_MESSAGES)
+            : this.varyInfoAnswer(this.answerInfoQuestion(question, context));
+        this.addInfoTurn(question, answer);
         if (input) input.value = '';
     },
 
@@ -629,9 +655,15 @@ const Phone = {
         const categoryAnswer = context.categoryRules || context.answer;
 
         if (/\bbots?\b/.test(lower)) {
+            if (context.mode === 'confessions') {
+                return 'Bots choose another player, submit anonymous responses, and make guesses during the answer reveals. Their submissions are mixed into the same shuffled round.';
+            }
+            if (context.mode === 'reputation') {
+                return 'Bots cast a private vote for another player. Their votes stay hidden with everyone else and count in the final totals and scores.';
+            }
             return context.mode === 'casino' && context.category === 'slots'
                 ? 'Slots are a solo activity, so bots are optional. If room bots are present, they spin automatically alongside you.'
-                : 'Room bots can write and vote in Classic, take turns in Coin Mode, and join Blackjack automatically.';
+                : 'Room bots can write and vote in Classic, take turns in Spotlight, and join Blackjack automatically.';
         }
         if (context.mode === 'coin' && /\b(coin|heads?|tails?|flip|target)\b/.test(lower)) {
             return 'The subject secretly chooses Heads or Tails, then picks a target. The coin starts flipping automatically on every phone as soon as the target is picked: the matching side protects the answer, and the other side reveals it.';
@@ -645,6 +677,12 @@ const Phone = {
             return 'Open the Slot Machine app on the phone and spin as often as you like. Three matching symbols make a jackpot.';
         }
         if (/\b(score|scoring|points?|win|winner)\b/.test(lower)) {
+            if (context.mode === 'confessions') {
+                return 'For each response, you earn 1 point for a correct writer guess and 1 point for a correct subject guess. Guessing both correctly earns 2 points.';
+            }
+            if (context.mode === 'reputation') {
+                return 'Each vote gives 1 point to the player selected. The vote chart and score reveal show the totals after voting closes.';
+            }
             if (context.mode === 'openbox') {
                 return 'Openbox awards 1 point per scoring event: correct predictions score 1, True/False subjects earn 1 per player fooled, and Open Answer authors earn 1 per other player who chooses their answer. Totals carry across rounds; reveals show who voted for each answer.';
             }
@@ -658,7 +696,7 @@ const Phone = {
         }
         const categoryLabel = String(context.categoryName || '').toLowerCase();
         if (/\b(category|tone|style)\b/.test(lower) || (categoryLabel && lower.includes(categoryLabel))) {
-            return `${context.categoryName} in ${context.modeName}: ${categoryAnswer}`;
+            return categoryAnswer;
         }
         if (/\b(next|after|turn|round|phase)\b/.test(lower)) {
             if (context.mode === 'coin') {
@@ -673,9 +711,9 @@ const Phone = {
             return modeAnswer;
         }
         if (/\b(mode|play|rules|happens)\b/.test(lower)) {
-            return `${context.modeName}: ${modeAnswer}`;
+            return modeAnswer;
         }
-        return `${context.categoryName} in ${context.modeName}: ${categoryAnswer} I can also explain turns, scoring, or bots.`;
+        return categoryAnswer;
     },
 
     resetInfo() {
@@ -711,7 +749,7 @@ const Phone = {
         this.homePresses += 1;
         this.crackPresses = this.homePresses === 100 ? 100 : this.crackPresses + 1;
         this.renderCracks();
-        this.hapticFallback(35);
+        this.hapticFallback();
         if (this.homePresses === 100) {
             window.clearInterval(this.eventTimer);
             window.clearTimeout(this.shutdownTimer);
@@ -733,7 +771,7 @@ const Phone = {
     updateReturnToGame() {
         const button = document.getElementById('phoneReturnToGame');
         if (!button) return;
-        const labels = { coin: 'Return to Coin Mode', slots: 'Return to Slot Machine' };
+        const labels = { coin: 'Return to Spotlight', slots: 'Return to Slot Machine' };
         button.hidden = !labels[this.homeReturnApp];
         button.textContent = labels[this.homeReturnApp] || '';
     },
@@ -789,16 +827,21 @@ const Phone = {
 
     glitch() {
         const screen = document.querySelector('.phone-screen');
-        screen.classList.add('phone-glitch');
+        Animations.replay(screen, 'phone-glitch');
         this.notify('Screen glitch. Your imaginary warranty has expired.');
-        window.setTimeout(() => screen.classList.remove('phone-glitch'), 600);
     },
 
     freeze() {
         const screen = document.querySelector('.phone-screen');
         screen.classList.add('phone-frozen');
         this.notify('Screen frozen. Please wait while it remembers how to be a phone.');
-        window.setTimeout(() => screen.classList.remove('phone-frozen'), 900);
+        window.clearTimeout(this.freezeTimer);
+        const freezeTimer = window.setTimeout(() => {
+            if (this.freezeTimer !== freezeTimer) return;
+            screen.classList.remove('phone-frozen');
+            this.freezeTimer = null;
+        }, 900);
+        this.freezeTimer = freezeTimer;
     },
 
     shutdown() {

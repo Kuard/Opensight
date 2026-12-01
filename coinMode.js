@@ -1,20 +1,40 @@
 /**
- * Insight - Coin Mode Engine (JSON-Driven)
+ * Insight - Spotlight Mode Engine (JSON-Driven)
  */
 
 // ── GLOBAL STATE ──
 let TARGET_QUESTIONS_BY_CATEGORY = {}; // Will be populated from target_questions.json
+let REPUTATION_QUESTIONS_BY_CATEGORY = {};
+const COIN_MODE_TYPES = ['coinToss', 'reputation'];
+const REPUTATION_CATEGORIES = ['classic', 'trouble', 'deep', 'trash', 'nsfw'];
+const COIN_FLIP_DURATION_MS = 4800;
+const COIN_FACE_TILT_DEGREES = 24;
+let reputationRound = null;
+
+function getCoinTransform(angle) {
+    return `rotateX(${COIN_FACE_TILT_DEGREES}deg) rotateY(${angle}deg)`;
+}
+
+function normalizeCoinModeConfig(config) {
+    const source = config && typeof config === 'object' ? config : {};
+    return {
+        type: COIN_MODE_TYPES.includes(source.type) ? source.type : 'coinToss',
+        reputationCategory: REPUTATION_CATEGORIES.includes(source.reputationCategory)
+            ? source.reputationCategory
+            : 'classic'
+    };
+}
 
 // Testing control: 0 = never, 1 = current odds, 100 = every flip.
 const MATRIX_OVERRIDE_CHANCE_PERCENT = 1;       //0 means turned off, 1 means 1% chance=normal, 100 means every flip is matrix //
 
-// Async function to load your dedicated Coin Mode question database
+// Async function to load the dedicated Spotlight Coin Toss question database
 async function loadCoinQuestions() {
     try {
         const response = await fetch('target_questions.json');
         if (!response.ok) throw new Error('Failed to load target_questions.json');
         TARGET_QUESTIONS_BY_CATEGORY = await response.json();
-        console.log("Coin Mode: Successfully loaded target_questions.json!");
+        console.log("Spotlight: Successfully loaded target_questions.json!");
     } catch (error) {
         console.error("Error loading target_questions.json, falling back to defaults:", error);
         // Fallback safety net if the fetch fails
@@ -24,7 +44,7 @@ async function loadCoinQuestions() {
     }
 }
 
-// Load the dedicated Coin Mode question pool when this engine initializes.
+// Load the dedicated Spotlight Coin Toss question pool when this engine initializes.
 loadCoinQuestions();
 
 let coinState = {
@@ -38,7 +58,7 @@ let coinState = {
     flipResult: null,
     flipCompletionTimer: null,
     nextSubjectOverride: null,
-    // ── ANTI-REPETITION STATE (Coin Mode only, isolated from classic mode) ──
+    // ── ANTI-REPETITION STATE (Spotlight only, isolated from classic mode) ──
     usedQuestionsByCategory: {},
     previousSubject: null,
     sessionInitialized: false
@@ -66,11 +86,11 @@ document.addEventListener('DOMContentLoaded', () => {
 // avoid the dead/misleading code; CoinMode.handleNetwork below is still the
 // entry point game.js calls directly.
 
-// ── COIN MODE ENGINE ──
+// ── SPOTLIGHT MODE ENGINE ──
 const CoinMode = {
     setGameMode(mode) {
         if (net.role !== 'host' || room.phase !== 'lobby') return;
-        if (!['classic', 'coin', 'casino', 'openbox'].includes(mode)) {
+        if (!['classic', 'coin', 'casino', 'openbox', 'confessions'].includes(mode)) {
             if (typeof updateLobbySummary === 'function') updateLobbySummary();
             return;
         }
@@ -80,35 +100,143 @@ const CoinMode = {
         room.gameMode = mode;
         const roundPicker = document.getElementById('coinRoundPicker');
         const classicControls = document.getElementById('classicOnlyControls');
+        const classicTimerControls = document.getElementById('classicTimerControls');
+        const classicWriteTimer = document.getElementById('classicWriteTimerControl');
+        const reputationNoWritingTimer = document.getElementById('reputationNoWritingTimer');
         if (modeChanged && typeof Sound !== 'undefined' && Sound.draw) Sound.draw();
 
         if (modeChanged && mode === 'coin') {
             coinState.selectedCategory = 'Party';
             room.coinCategory = 'Party';
+            room.coinModeConfig = normalizeCoinModeConfig(room.coinModeConfig);
+            if (room.coinModeConfig.type === 'reputation') {
+                room.currentCategory = room.coinModeConfig.reputationCategory;
+            }
             room.maxRounds = 10;
             document.querySelectorAll('.btn-coin-round').forEach(button => button.classList.remove('active'));
             const defaultPill = document.getElementById('coinRoundPill10');
             if (defaultPill) defaultPill.classList.add('active');
         }
         if (modeChanged && mode === 'casino') room.casinoCategory = 'slots';
-        if (modeChanged && mode === 'openbox') {
+        if (modeChanged && mode === 'classic') room.currentCategory = 'Party';
+        if (modeChanged && ['openbox', 'confessions'].includes(mode)) {
             room.currentCategory = 'classic';
-            room.openboxConfig = Openbox.normalizeConfig({
-                ...room.openboxConfig,
-                category: 'classic'
-            });
+            if (mode === 'openbox') {
+                room.openboxConfig = Openbox.normalizeConfig({
+                    ...room.openboxConfig,
+                    category: 'classic'
+                });
+            }
         }
 
         if (roundPicker) roundPicker.hidden = mode !== 'coin';
-        if (classicControls) classicControls.hidden = mode !== 'classic';
+        const reputationVotingOnly =
+            mode === 'coin' && room.coinModeConfig.type === 'reputation';
+        if (classicControls) {
+            classicControls.hidden = !['classic', 'confessions'].includes(mode) && !reputationVotingOnly;
+        }
+        if (classicWriteTimer) classicWriteTimer.hidden = reputationVotingOnly;
+        if (reputationNoWritingTimer) reputationNoWritingTimer.hidden = !reputationVotingOnly;
+        if (classicTimerControls) {
+            classicTimerControls.setAttribute(
+                'aria-label',
+                reputationVotingOnly ? 'Reputation voting time limit' : 'Writing and voting time limits'
+            );
+        }
+        const gamblingToggle = document.querySelector('#gamblingEnabledToggle')?.closest('.game-setting-toggle');
+        if (gamblingToggle) gamblingToggle.hidden = mode !== 'classic';
         const roundLimitControls = document.getElementById('roundLimitControls');
-        if (roundLimitControls) roundLimitControls.hidden = !['classic', 'openbox'].includes(mode);
+        if (roundLimitControls) roundLimitControls.hidden = !['classic', 'openbox', 'confessions'].includes(mode);
         const openboxControls = document.getElementById('openboxOnlyControls');
         if (openboxControls) openboxControls.hidden = mode !== 'openbox';
         const modeSelect = document.getElementById('lobbyModeSelect');
         if (modeSelect) modeSelect.value = mode;
         if (typeof syncRoundLimitSelection === 'function') syncRoundLimitSelection();
 
+        if (typeof updateLobbyUI === 'function') updateLobbyUI();
+        else if (typeof updateLobbySummary === 'function') updateLobbySummary();
+        if (typeof broadcastLobbySettings === 'function') broadcastLobbySettings();
+    },
+
+    isReputationVariant() {
+        return room.coinModeConfig && room.coinModeConfig.type === 'reputation';
+    },
+
+    setReputationQuestions(data) {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            throw new Error('Invalid Reputation question file format');
+        }
+        REPUTATION_QUESTIONS_BY_CATEGORY = Object.fromEntries(
+            REPUTATION_CATEGORIES.map(category => [
+                category,
+                ReputationMode.getQuestionPool(data[category])
+            ])
+        );
+        if (typeof updateLobbyUI === 'function') updateLobbyUI();
+    },
+
+    getReputationCategories() {
+        return REPUTATION_CATEGORIES.filter(category =>
+            (REPUTATION_QUESTIONS_BY_CATEGORY[category] || []).length > 0
+        );
+    },
+
+    normalizeConfig(config) {
+        return normalizeCoinModeConfig(config);
+    },
+
+    applyLobbyConfig(config) {
+        room.coinModeConfig = normalizeCoinModeConfig(config);
+        if (room.gameMode === 'coin' && room.coinModeConfig.type === 'reputation') {
+            room.currentCategory = room.coinModeConfig.reputationCategory;
+        }
+    },
+
+    refreshLobbyControls() {
+        const selectedType = normalizeCoinModeConfig(room.coinModeConfig).type;
+        document.querySelectorAll('input[name="coinModeType"]').forEach(input => {
+            input.checked = input.value === selectedType;
+        });
+        if (room.gameMode === 'coin') {
+            const reputationSelected = selectedType === 'reputation';
+            const classicControls = document.getElementById('classicOnlyControls');
+            const classicWriteTimer = document.getElementById('classicWriteTimerControl');
+            const reputationNoWritingTimer = document.getElementById('reputationNoWritingTimer');
+            const classicTimerControls = document.getElementById('classicTimerControls');
+            if (classicControls) classicControls.hidden = !reputationSelected;
+            if (classicWriteTimer) classicWriteTimer.hidden = reputationSelected;
+            if (reputationNoWritingTimer) reputationNoWritingTimer.hidden = !reputationSelected;
+            if (classicTimerControls) {
+                classicTimerControls.setAttribute(
+                    'aria-label',
+                    reputationSelected ? 'Reputation voting time limit' : 'Writing and voting time limits'
+                );
+            }
+        }
+    },
+
+    setType(type) {
+        if (net.role !== 'host' || room.phase !== 'lobby' || room.gameMode !== 'coin') return;
+        if (!COIN_MODE_TYPES.includes(type)) {
+            console.error('Ignoring invalid Spotlight type.', type);
+            this.refreshLobbyControls();
+            return;
+        }
+        if (type === 'reputation' && this.getReputationCategories().length === 0) {
+            showToast('Reputation questions are still loading. Try again in a moment.');
+            this.refreshLobbyControls();
+            return;
+        }
+        if (typeof Vibrate !== 'undefined' && Vibrate.click) Vibrate.click();
+        if (typeof Sound !== 'undefined' && Sound.draw) Sound.draw();
+        room.coinModeConfig = normalizeCoinModeConfig({
+            ...room.coinModeConfig,
+            type
+        });
+        if (type === 'reputation') {
+            room.currentCategory = room.coinModeConfig.reputationCategory;
+        }
+        this.refreshLobbyControls();
         if (typeof updateLobbyUI === 'function') updateLobbyUI();
         else if (typeof updateLobbySummary === 'function') updateLobbySummary();
         if (typeof broadcastLobbySettings === 'function') broadcastLobbySettings();
@@ -126,6 +254,23 @@ const CoinMode = {
     },
 
     selectCategory(catName, btnElem) {
+        if (this.isReputationVariant()) {
+            if (!this.getReputationCategories().includes(catName)) {
+                console.error('Ignoring invalid Reputation category.', catName);
+                return;
+            }
+            if (typeof Vibrate !== 'undefined' && Vibrate.click) Vibrate.click();
+            if (typeof Sound !== 'undefined' && Sound.draw) Sound.draw();
+            room.coinModeConfig = normalizeCoinModeConfig({
+                ...room.coinModeConfig,
+                reputationCategory: catName
+            });
+            room.currentCategory = catName;
+            if (typeof updateLobbyUI === 'function') updateLobbyUI();
+            else if (typeof updateLobbySummary === 'function') updateLobbySummary();
+            if (typeof broadcastLobbySettings === 'function') broadcastLobbySettings();
+            return;
+        }
         if (typeof Vibrate !== 'undefined' && Vibrate.click) Vibrate.click();
         if (typeof Sound !== 'undefined' && Sound.draw) Sound.draw();
         coinState.selectedCategory = catName;
@@ -147,18 +292,20 @@ const CoinMode = {
     sendAction(payload) {
         if (net.role === 'host') {
             this.handleNetwork(payload, null);
-            broadcastToAll(payload);
-            return;
+            if (payload.type !== 'COIN_REPUTATION_VOTE') broadcastToAll(payload);
+            return true;
         }
         if (!net.conn || !net.conn.open) {
             if (typeof showToast === 'function') showToast('Waiting for the host connection');
-            return;
+            return false;
         }
         try {
             net.conn.send(payload);
+            return true;
         } catch (error) {
-            console.error('Could not send the Coin Mode action to the host.', error);
+            console.error('Could not send the Spotlight action to the host.', error);
             if (typeof showToast === 'function') showToast('Could not reach the host. Try again.');
+            return false;
         }
     },
 
@@ -199,6 +346,10 @@ const CoinMode = {
     resetSession() {
         clearTimeout(coinState.flipCompletionTimer);
         coinState.flipCompletionTimer = null;
+        if (typeof roundTimerInterval !== 'undefined') {
+            clearInterval(roundTimerInterval);
+            roundTimerInterval = null;
+        }
         coinState.active = false;
         coinState.phase = 'lobby';
         coinState.subject = '';
@@ -207,15 +358,27 @@ const CoinMode = {
         coinState.chosenSide = null;
         coinState.flipResult = null;
         coinState.nextSubjectOverride = null;
+        reputationRound = null;
         coinState.sessionInitialized = false;
         this.resetSessionTracking();
         coinState.sessionInitialized = false;
     },
 
+    onPlayerLeft(player) {
+        if (!reputationRound || reputationRound.phase !== 'voting') return;
+        reputationRound.eligible = reputationRound.eligible.filter(name => name !== player);
+        delete reputationRound.votes[player];
+        if (room.players.length < 2 ||
+            Object.keys(reputationRound.votes).length >= reputationRound.eligible.length) {
+            this.revealReputationRound();
+        }
+        delete room.scores[player];
+    },
+
     drawUnusedQuestion(category) {
         const fullList = TARGET_QUESTIONS_BY_CATEGORY[category] || TARGET_QUESTIONS_BY_CATEGORY["Party"] || [];
         if (!fullList.length) {
-            throw new Error(`No Coin Mode questions are available for category "${category}".`);
+            throw new Error(`No Spotlight Coin Toss questions are available for category "${category}".`);
         }
 
         if (!coinState.usedQuestionsByCategory[category]) {
@@ -244,11 +407,359 @@ const CoinMode = {
         return next;
     },
 
+    drawReputationQuestion() {
+        const questions = REPUTATION_QUESTIONS_BY_CATEGORY[room.currentCategory] || [];
+        if (questions.length === 0) return null;
+
+        let unused = questions.filter(question => !room.playedQuestions.includes(question));
+        if (unused.length === 0) {
+            const lastQuestion = room.playedQuestions[room.playedQuestions.length - 1];
+            room.playedQuestions = lastQuestion ? [lastQuestion] : [];
+            unused = questions.filter(question => !room.playedQuestions.includes(question));
+        }
+        if (unused.length === 0) unused = questions;
+        const question = unused[Math.floor(Math.random() * unused.length)];
+        room.playedQuestions.push(question);
+        return question;
+    },
+
+    startReputationRound() {
+        if (net.role !== 'host' || !this.isReputationVariant()) return;
+        if (room.players.length < 2) {
+            showToast('Need at least 2 players.');
+            return;
+        }
+        if (room.maxRounds !== 'unlimited' && room.roundCount >= room.maxRounds) {
+            const gameOver = {
+                type: 'GAME_OVER',
+                scores: room.scores,
+                lateJoiners: room.lateJoiners
+            };
+            handleData(gameOver, null);
+            broadcastToAll(gameOver);
+            return;
+        }
+        if (this.getReputationCategories().length === 0) {
+            showToast('Reputation questions are still loading. Try again in a moment.');
+            return;
+        }
+
+        room.currentCategory = room.coinModeConfig.reputationCategory;
+        const question = this.drawReputationQuestion();
+        if (!question) {
+            showToast(`No Reputation questions are available in ${room.currentCategory}.`);
+            return;
+        }
+
+        room.players.forEach(player => {
+            if (!(player in room.scores)) room.scores[player] = 0;
+        });
+        room.lateJoiners = [];
+        room.roundCount++;
+        room.currentSubject = '';
+        room.currentPrompt = question;
+        room.roundActive = true;
+        room.phase = 'coinReputationVoting';
+        coinState.active = true;
+        coinState.phase = 'reputationVoting';
+        coinState.subject = '';
+        coinState.targetPlayer = '';
+        coinState.question = question;
+        coinState.chosenSide = null;
+        coinState.flipResult = null;
+
+        const players = room.players.slice();
+        const eligible = players.slice();
+        const message = {
+            type: 'COIN_REPUTATION_START',
+            question,
+            roundCount: room.roundCount,
+            category: room.currentCategory,
+            players,
+            eligible
+        };
+        this.sendAction(message);
+        this.chooseBotReputationVotes();
+        if (reputationRound && reputationRound.phase === 'voting') {
+            this.startReputationTimer();
+        }
+    },
+
+    applyReputationStart(data) {
+        room.gameMode = 'coin';
+        room.coinModeConfig = normalizeCoinModeConfig({
+            ...room.coinModeConfig,
+            type: 'reputation'
+        });
+        room.currentCategory = data.category || room.coinModeConfig.reputationCategory;
+        room.coinModeConfig.reputationCategory = room.currentCategory;
+        room.roundCount = data.roundCount;
+        room.currentSubject = '';
+        room.currentPrompt = data.question;
+        room.roundActive = true;
+        room.phase = 'coinReputationVoting';
+        coinState.active = true;
+        coinState.phase = 'reputationVoting';
+        coinState.subject = '';
+        coinState.targetPlayer = '';
+        coinState.question = data.question;
+        coinState.chosenSide = null;
+        coinState.flipResult = null;
+        reputationRound = {
+            phase: 'voting',
+            question: data.question,
+            roundCount: data.roundCount,
+            candidates: Array.isArray(data.players) ? data.players.slice() : [],
+            eligible: Array.isArray(data.eligible) ? data.eligible.slice() : [],
+            votes: {}
+        };
+        this.renderReputationVoting(data);
+    },
+
+    startReputationTimer() {
+        if (!reputationRound || reputationRound.phase !== 'voting') return;
+        clearInterval(roundTimerInterval);
+        let seconds = room.voteTimeLimit;
+        const tick = () => {
+            reputationRound.secondsRemaining = seconds;
+            handleData({ type: 'TIMER_TICK', t: seconds }, null);
+            broadcastToAll({ type: 'TIMER_TICK', t: seconds });
+        };
+        tick();
+        roundTimerInterval = setInterval(() => {
+            if (!reputationRound || reputationRound.phase !== 'voting') {
+                clearInterval(roundTimerInterval);
+                roundTimerInterval = null;
+                return;
+            }
+            seconds = Math.max(0, seconds - 1);
+            tick();
+            if (seconds === 0) this.revealReputationRound();
+        }, 1000);
+    },
+
+    chooseBotReputationVotes() {
+        if (!reputationRound || typeof Bots === 'undefined') return;
+        reputationRound.eligible.filter(player => Bots.isBot(player)).forEach(player => {
+            const choices = reputationRound.candidates.filter(candidate => candidate !== player);
+            if (choices.length) {
+                this.recordReputationVote(
+                    player,
+                    choices[Math.floor(Math.random() * choices.length)]
+                );
+            }
+        });
+    },
+
+    recordReputationVote(voter, target) {
+        if (!reputationRound || reputationRound.phase !== 'voting' ||
+            !reputationRound.eligible.includes(voter) ||
+            Object.prototype.hasOwnProperty.call(reputationRound.votes, voter) ||
+            !reputationRound.candidates.includes(target) || voter === target) return;
+        reputationRound.votes[voter] = target;
+        if (Object.keys(reputationRound.votes).length >= reputationRound.eligible.length) {
+            this.revealReputationRound();
+        }
+    },
+
+    revealReputationRound() {
+        if (!reputationRound || reputationRound.phase !== 'voting') return;
+        clearInterval(roundTimerInterval);
+        roundTimerInterval = null;
+
+        const totals = Object.fromEntries(
+            reputationRound.candidates.map(player => [player, 0])
+        );
+        Object.values(reputationRound.votes).forEach(target => {
+            if (Object.prototype.hasOwnProperty.call(totals, target)) totals[target]++;
+        });
+        Object.entries(ReputationMode.getPoints({ votes: reputationRound.votes }))
+            .forEach(([player, points]) => {
+                room.scores[player] = (room.scores[player] || 0) + points;
+            });
+        this.sendAction({
+            type: 'COIN_REPUTATION_REVEAL',
+            roundCount: reputationRound.roundCount,
+            question: reputationRound.question,
+            totals,
+            scores: room.scores
+        });
+    },
+
+    applyReputationReveal(data) {
+        if (!reputationRound || reputationRound.roundCount !== data.roundCount) {
+            reputationRound = {
+                phase: 'results',
+                question: data.question,
+                roundCount: data.roundCount,
+                candidates: Object.keys(data.totals || {}),
+                eligible: [],
+                votes: {},
+                totals: data.totals || {}
+            };
+        } else {
+            reputationRound.phase = 'results';
+            reputationRound.totals = data.totals || {};
+        }
+        room.gameMode = 'coin';
+        room.roundCount = data.roundCount;
+        room.currentPrompt = data.question;
+        room.scores = data.scores || room.scores;
+        room.phase = 'results';
+        room.roundActive = false;
+        coinState.active = true;
+        coinState.phase = 'reputationResults';
+        coinState.question = data.question;
+        this.renderReputationResults(data);
+    },
+
+    renderReputationVoting(data) {
+        const round = reputationRound;
+        if (!round) return;
+        document.getElementById('coinReputationRound').textContent =
+            `REPUTATION · ROUND ${round.roundCount}`;
+        document.getElementById('coinReputationPrompt').textContent = round.question;
+        document.getElementById('coinReputationActions').replaceChildren();
+        document.getElementById('coinReputationChart').hidden = true;
+        document.getElementById('coinReputationChart').replaceChildren();
+        document.getElementById('coinReputationNextBtn').hidden = true;
+        document.getElementById('coinReputationTimer').hidden = false;
+
+        const hasVoted = !!data.hasVoted ||
+            Object.prototype.hasOwnProperty.call(round.votes, net.myName);
+        const canVote = round.eligible.includes(net.myName);
+        const status = document.getElementById('coinReputationStatus');
+        if (!canVote) {
+            status.textContent = 'You joined during this round. You can vote next round.';
+        } else if (hasVoted) {
+            status.textContent = 'Vote locked. Waiting for the reveal...';
+        } else {
+            status.textContent = 'Your vote stays private until voting ends.';
+            round.candidates.filter(player => player !== net.myName).forEach(player => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'player-pill coin-target-pill';
+                button.textContent = player;
+                button.addEventListener('click', () => this.voteForReputationPlayer(player));
+                document.getElementById('coinReputationActions').appendChild(button);
+            });
+        }
+        showScreen('scrCoinReputation');
+        if (window.Phone) Phone.openCoinApp('reputation');
+    },
+
+    voteForReputationPlayer(target) {
+        if (!reputationRound || reputationRound.phase !== 'voting' ||
+            !reputationRound.eligible.includes(net.myName) ||
+            target === net.myName || !reputationRound.candidates.includes(target) ||
+            Object.prototype.hasOwnProperty.call(reputationRound.votes, net.myName)) return;
+        if (typeof Vibrate !== 'undefined' && Vibrate.click) Vibrate.click();
+        if (typeof Sound !== 'undefined') Sound.play(320, 'sine', 0.08);
+
+        if (net.role === 'host') {
+            this.recordReputationVote(net.myName, target);
+            if (reputationRound && reputationRound.phase === 'voting') {
+                this.renderReputationVoting({});
+            }
+            return;
+        }
+        const status = document.getElementById('coinReputationStatus');
+        status.textContent = 'Vote locked. Waiting for the reveal...';
+        document.getElementById('coinReputationActions').replaceChildren();
+        if (!this.sendAction({ type: 'COIN_REPUTATION_VOTE', target })) {
+            this.renderReputationVoting({ hasVoted: false });
+        } else {
+            reputationRound.votes[net.myName] = target;
+        }
+    },
+
+    renderReputationResults(data) {
+        const chart = document.getElementById('coinReputationChart');
+        const totals = data.totals || {};
+        const entries = Object.entries(totals)
+            .map(([player, count]) => [player, Number.isFinite(count) ? Math.max(0, count) : 0])
+            .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]));
+        const totalVotes = entries.reduce((sum, [, count]) => sum + count, 0);
+        chart.replaceChildren();
+        chart.hidden = false;
+
+        const heading = document.createElement('div');
+        heading.className = 'reputation-vote-chart-heading';
+        const title = document.createElement('strong');
+        title.textContent = 'Votes by player';
+        const total = document.createElement('span');
+        total.textContent = `${totalVotes} total`;
+        heading.append(title, total);
+        chart.appendChild(heading);
+
+        const rows = document.createElement('div');
+        rows.className = 'reputation-vote-list';
+        rows.setAttribute('role', 'list');
+        entries.forEach(([player, count]) => {
+            const row = document.createElement('div');
+            row.className = 'reputation-vote-row';
+            row.setAttribute('role', 'listitem');
+            row.setAttribute('aria-label', `${player}: ${count} of ${totalVotes} votes`);
+            const name = document.createElement('span');
+            name.className = 'reputation-vote-player';
+            name.textContent = player;
+            const bar = document.createElement('div');
+            bar.className = 'reputation-vote-bar';
+            bar.setAttribute('role', 'progressbar');
+            bar.setAttribute('aria-label', `${player} votes`);
+            bar.setAttribute('aria-valuemin', '0');
+            bar.setAttribute('aria-valuemax', String(Math.max(totalVotes, 1)));
+            bar.setAttribute('aria-valuenow', String(count));
+            const fill = document.createElement('span');
+            fill.className = 'reputation-vote-bar-fill';
+            fill.style.width = `${totalVotes ? (count / totalVotes) * 100 : 0}%`;
+            bar.appendChild(fill);
+            const value = document.createElement('span');
+            value.className = 'reputation-vote-count';
+            value.textContent = String(count);
+            row.append(name, bar, value);
+            rows.appendChild(row);
+        });
+        chart.appendChild(rows);
+
+        document.getElementById('coinReputationRound').textContent =
+            `REPUTATION · ROUND ${data.roundCount}`;
+        document.getElementById('coinReputationPrompt').textContent = data.question;
+        document.getElementById('coinReputationActions').replaceChildren();
+        document.getElementById('coinReputationStatus').textContent =
+            'Votes revealed. Each vote adds one point to the selected player.';
+        document.getElementById('coinReputationTimer').hidden = true;
+        const nextButton = document.getElementById('coinReputationNextBtn');
+        const roundLimitReached = room.maxRounds !== 'unlimited' &&
+            room.roundCount >= room.maxRounds;
+        nextButton.hidden = net.role !== 'host';
+        nextButton.textContent = roundLimitReached ? 'End Game' : 'Next Question';
+        nextButton.onclick = () => {
+            if (typeof Vibrate !== 'undefined' && Vibrate.click) Vibrate.click();
+            if (roundLimitReached) {
+                const gameOver = {
+                    type: 'GAME_OVER',
+                    scores: room.scores,
+                    lateJoiners: room.lateJoiners
+                };
+                handleData(gameOver, null);
+                broadcastToAll(gameOver);
+            } else {
+                this.startRound();
+            }
+        };
+        showScreen('scrCoinReputation');
+        if (window.Phone) Phone.openCoinApp('reputation');
+    },
+
     startRound() {
         if (net.role !== 'host') return;
         if (room.gameMode !== 'coin') return;
         clearTimeout(coinState.flipCompletionTimer);
         coinState.flipCompletionTimer = null;
+        if (this.isReputationVariant()) {
+            return this.startReputationRound();
+        }
         if (room.players.length < 3) {
             alert('Need at least 3 players!');
             return;
@@ -262,7 +773,7 @@ const CoinMode = {
         }
 
         if (!Object.keys(TARGET_QUESTIONS_BY_CATEGORY).length) {
-            alert('Coin Mode questions are still loading. Please try again in a moment.');
+            alert('Spotlight questions are still loading. Please try again in a moment.');
             return;
         }
 
@@ -305,7 +816,26 @@ const CoinMode = {
         });
     },
 
-    getSyncState() {
+    getSyncState(playerName) {
+        if (this.isReputationVariant() && reputationRound) {
+            const state = {
+                type: 'COIN_SYNC_STATE',
+                coinModeType: 'reputation',
+                active: coinState.active,
+                phase: reputationRound.phase,
+                roundCount: reputationRound.roundCount,
+                category: room.currentCategory,
+                question: reputationRound.question,
+                players: reputationRound.candidates.slice(),
+                eligible: reputationRound.eligible.slice(),
+                hasVoted: Object.prototype.hasOwnProperty.call(reputationRound.votes, playerName),
+                secondsRemaining: reputationRound.secondsRemaining,
+                maxRounds: room.maxRounds,
+                scores: room.scores
+            };
+            if (reputationRound.phase === 'results') state.totals = reputationRound.totals || {};
+            return state;
+        }
         return {
             type: 'COIN_SYNC_STATE',
             active: coinState.active,
@@ -321,6 +851,52 @@ const CoinMode = {
     },
 
     restoreSyncState(data) {
+        if (data.coinModeType === 'reputation') {
+            room.gameMode = 'coin';
+            room.coinModeConfig = normalizeCoinModeConfig({
+                ...room.coinModeConfig,
+                type: 'reputation'
+            });
+            room.currentCategory = data.category || room.coinModeConfig.reputationCategory;
+            room.coinModeConfig.reputationCategory = room.currentCategory;
+            room.roundCount = data.roundCount ?? room.roundCount;
+            if (data.maxRounds !== undefined) room.maxRounds = data.maxRounds;
+            if (data.scores) room.scores = data.scores;
+            coinState.active = !!data.active;
+            coinState.phase = data.phase === 'results' ? 'reputationResults' : 'reputationVoting';
+            coinState.question = data.question || '';
+            coinState.subject = '';
+            coinState.targetPlayer = '';
+            coinState.chosenSide = null;
+            coinState.flipResult = null;
+            room.currentPrompt = data.question || '';
+            room.roundActive = data.phase !== 'results';
+            room.phase = data.phase === 'results' ? 'results' : 'coinReputationVoting';
+            reputationRound = {
+                phase: data.phase === 'results' ? 'results' : 'voting',
+                question: data.question || '',
+                roundCount: data.roundCount,
+                candidates: Array.isArray(data.players) ? data.players.slice() : [],
+                eligible: Array.isArray(data.eligible) ? data.eligible.slice() : [],
+                votes: data.hasVoted ? { [net.myName]: true } : {},
+                totals: data.totals || {},
+                secondsRemaining: data.secondsRemaining
+            };
+            if (data.phase === 'results') {
+                this.applyReputationReveal({
+                    roundCount: data.roundCount,
+                    question: data.question,
+                    totals: data.totals,
+                    scores: data.scores
+                });
+            } else {
+                if (Number.isFinite(data.secondsRemaining)) {
+                    handleData({ type: 'TIMER_TICK', t: data.secondsRemaining }, null);
+                }
+                this.renderReputationVoting({ hasVoted: data.hasVoted });
+            }
+            return;
+        }
         coinState.active = !!data.active;
         room.gameMode = 'coin';
         coinState.phase = data.phase || 'lobby';
@@ -351,7 +927,7 @@ const CoinMode = {
                 if (coinState.phase === 'outcome') {
                     const coin = document.getElementById('neonCoinElem');
                     coin.style.transition = 'none';
-                    coin.style.transform = `rotateY(${angle}deg)`;
+                    coin.style.transform = getCoinTransform(angle);
                     void coin.offsetWidth;
                     coin.style.removeProperty('transition');
                     this.resolveOutcome(coinState.flipResult);
@@ -407,7 +983,17 @@ const CoinMode = {
     },
 
     canAcceptNetworkAction(data, playerName) {
-        if (!coinState.active || room.gameMode !== 'coin' || playerName !== coinState.subject) return false;
+        if (!coinState.active || room.gameMode !== 'coin') return false;
+
+        if (data.type === 'COIN_REPUTATION_VOTE') {
+            return this.isReputationVariant() && reputationRound &&
+                reputationRound.phase === 'voting' &&
+                reputationRound.eligible.includes(playerName) &&
+                !Object.prototype.hasOwnProperty.call(reputationRound.votes, playerName) &&
+                reputationRound.candidates.includes(data.target) &&
+                playerName !== data.target;
+        }
+        if (playerName !== coinState.subject || this.isReputationVariant()) return false;
 
         switch (data.type) {
             case 'COIN_TARGET_SELECTED':
@@ -445,6 +1031,22 @@ const CoinMode = {
         }
 
         switch (data.type) {
+            case 'COIN_REPUTATION_START':
+                this.applyReputationStart(data);
+                break;
+
+            case 'COIN_REPUTATION_VOTE': {
+                const player = connection
+                    ? net.roster[connection._playerId].label
+                    : net.myName;
+                this.recordReputationVote(player, data.target);
+                break;
+            }
+
+            case 'COIN_REPUTATION_REVEAL':
+                this.applyReputationReveal(data);
+                break;
+
             case 'COIN_START_ROUND':
                 coinState.active = true;
                 coinState.phase = 'side';
@@ -483,7 +1085,9 @@ const CoinMode = {
 
         // Client-originated actions are applied by the host first, then relayed to
         // the other peers so every participant advances through the same phase.
-        if (net.role === 'host' && connection) broadcastToConnections(data);
+        if (net.role === 'host' && connection && data.type !== 'COIN_REPUTATION_VOTE') {
+            broadcastToConnections(data);
+        }
     },
 
     renderPhase1() {
@@ -541,7 +1145,7 @@ const CoinMode = {
         }
         if (coinState.phase !== 'flipping' && coinState.phase !== 'outcome') {
             coin.style.transition = 'none';
-            coin.style.transform = 'rotateY(0deg)';
+            coin.style.transform = getCoinTransform(0);
             void coin.offsetWidth;
             coin.style.removeProperty('transition');
             coin.classList.remove('edge-landing');
@@ -578,7 +1182,7 @@ const CoinMode = {
         const coin = document.getElementById('neonCoinElem');
         coin.style.pointerEvents = 'none';
         document.getElementById('coinTapInstruction').innerText = "Flipping...";
-        coin.style.transform = `rotateY(${targetAngle}deg)`;
+        coin.style.transform = getCoinTransform(targetAngle);
 
         coinState.flipCompletionTimer = setTimeout(() => {
             coinState.flipCompletionTimer = null;
@@ -586,7 +1190,7 @@ const CoinMode = {
             coinState.flipResult = result;
             coinState.phase = 'outcome';
             this.resolveOutcome(result);
-        }, 3100);
+        }, Animations.duration(COIN_FLIP_DURATION_MS) + 100);
     },
 
     resolveOutcome(result) {
