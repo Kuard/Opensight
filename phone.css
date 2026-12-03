@@ -1055,7 +1055,6 @@ body.notebook-game-scene {
     height: min(92dvh, 780px);
     min-height: min(355px, 70dvh);
     transform-style: preserve-3d;
-    transition: transform .48s cubic-bezier(.2, .8, .2, 1);
 }
 
 .green-notebook::before {
@@ -1069,15 +1068,6 @@ body.notebook-game-scene {
         #e9e1d3;
     box-shadow: 5px 4px 0 rgba(55, 37, 22, .58), 8px 8px 16px rgba(0, 0, 0, .35);
     content: "";
-}
-
-.green-notebook.is-opening {
-    transform: translateY(0);
-    transition: transform .72s cubic-bezier(.15, .82, .2, 1);
-}
-
-.green-notebook.is-zooming {
-    transform: translateY(-10px) scale(1.16);
 }
 
 .notebook-open-page,
@@ -2047,13 +2037,6 @@ body.notebook-game-scene {
     letter-spacing: .3px;
 }
 
-.green-notebook.notebook-page-leaving,
-.open-notebook-page.notebook-page-leaving,
-.lobby-notebook-page.notebook-page-leaving,
-.screen.notebook-page-leaving {
-    pointer-events: none;
-}
-
 .app-container.cover-scene > .screen.notebook-transition-outgoing.notebook-game-page,
 .app-container.notebook-scene > .screen.notebook-transition-outgoing.notebook-game-page {
     top: 50%;
@@ -2361,7 +2344,7 @@ body.notebook-game-scene {
 
 #scrLobby .lobby-dropdown-field select:focus-visible,
 #scrLobby .lobby-help-button:focus-visible {
-    outline: 3px solid var(--mark);
+    outline: 2px solid var(--mark);
     outline-offset: 2px;
 }
 
@@ -2697,6 +2680,374 @@ body.notebook-game-scene {
     overflow: hidden;
     background: var(--phone-bg);
     color: var(--phone-text);
+}
+
+.phone-confession-view {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--phone-bg);
+    color: var(--phone-text);
+}
+
+.phone-confession-view[hidden] {
+    display: none;
+}
+
+.phone-confession-footer {
+    flex: 0 0 auto;
+    padding: 0 10px 8px;
+    background: var(--phone-bg);
+}
+
+.phone-confession-footer[hidden] {
+    display: none;
+}
+
+.phone-confession-panel {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 3px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 2px 10px 8px;
+    background: var(--phone-bg);
+    color: var(--phone-text);
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--phone-muted) transparent;
+}
+
+.phone-confession-panel::-webkit-scrollbar {
+    width: 5px;
+}
+
+.phone-confession-panel::-webkit-scrollbar-thumb {
+    border-radius: 5px;
+    background: var(--phone-muted);
+}
+
+.phone-confession-panel > * {
+    flex-shrink: 0;
+}
+
+.phone-confession-panel .lobby-header {
+    min-height: 31px;
+    margin-bottom: 0;
+}
+
+.phone-confession-panel .lobby-header .brand-title {
+    color: var(--phone-text) !important;
+    font-size: 15px;
+}
+
+.phone-confession-panel .lobby-header .circle-btn {
+    width: 27px;
+    height: 27px;
+}
+
+.phone-confession-panel .lobby-header .game-leave-button {
+    border-color: var(--phone-border);
+    background: var(--phone-surface);
+    color: var(--phone-muted);
+    box-shadow: none;
+}
+
+.phone-confession-panel .brand-subtitle {
+    margin: 2px 0 3px;
+    color: var(--phone-muted);
+    font-size: 11px;
+}
+
+.phone-confession-panel .prompt-box {
+    max-height: 105px;
+    overflow-y: auto;
+    margin: 3px 0 4px !important;
+    padding: 7px;
+    border-color: var(--phone-border);
+    background: var(--phone-surface);
+    color: var(--phone-text);
+}
+
+.phone-confession-panel .prompt-text {
+    color: var(--phone-text);
+    font-size: 13px;
+}
+
+.confession-guess-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--phone-border);
+    border-radius: 10px;
+}
+
+.confession-guess-step[hidden],
+.confession-guess-response[hidden] {
+    display: none;
+}
+
+.confession-guess-step[data-step="1"] {
+    border-color: rgba(255, 0, 85, .55);
+    background: rgba(255, 0, 85, .1);
+}
+
+.confession-guess-step[data-step="2"] {
+    border-color: rgba(80, 177, 255, .6);
+    background: rgba(80, 177, 255, .1);
+}
+
+.confession-guess-step-number {
+    display: grid;
+    width: 25px;
+    height: 25px;
+    flex: 0 0 25px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--phone-surface);
+    color: var(--phone-text);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.confession-guess-step[data-step="1"] .confession-guess-step-number {
+    color: #ff6b9b;
+}
+
+.confession-guess-step[data-step="2"] .confession-guess-step-number {
+    color: #70c2ff;
+}
+
+.confession-guess-step strong {
+    color: var(--phone-text);
+    font-size: 10px;
+    letter-spacing: .06em;
+}
+
+.confession-question-label,
+.confession-guess-response small,
+.confession-reveal-answer-label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--phone-muted, var(--ink-soft));
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .1em;
+}
+
+.confession-question-label[hidden] {
+    display: none;
+}
+
+.confession-guess-response {
+    padding: 9px;
+    border-left: 3px solid var(--phone-accent, #70c2ff);
+    border-radius: 0 9px 9px 0;
+    background: var(--phone-surface);
+}
+
+.confession-guess-response p {
+    margin: 0;
+    color: var(--phone-text);
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.phone-confession-panel #socialModeStatus {
+    margin: 0;
+    font-size: 12px;
+}
+
+.phone-confession-panel #socialModeActions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    gap: 5px;
+    max-height: 34dvh;
+    overflow-y: auto;
+    margin: 0 0 6px;
+}
+
+.phone-confession-panel #socialModeActions button,
+.phone-confession-panel #socialModeSubmitBtn,
+.phone-confession-view #socialModeNextBtn {
+    min-height: 38px;
+    margin-top: 3px !important;
+    font-size: 12px;
+}
+
+.phone-confession-footer #socialModeNextBtn {
+    width: 100%;
+    margin: 0 !important;
+}
+
+.phone-confession-panel #socialModeResponse {
+    width: 100%;
+    min-height: 112px;
+    max-height: 27dvh;
+    margin: 0;
+    padding: 10px;
+    border-color: var(--phone-border);
+    border-radius: 10px;
+    background: var(--phone-surface);
+    color: var(--phone-text);
+    font-size: 13px;
+}
+
+.phone-confession-panel #socialModeResponseWrap {
+    display: flex !important;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 2px;
+}
+
+.phone-confession-panel #socialModeResponseWrap[hidden] {
+    display: none !important;
+}
+
+.confession-response-label {
+    color: var(--phone-muted, var(--ink-soft));
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .08em;
+}
+
+.confession-response-hint {
+    color: var(--phone-muted, var(--ink-soft));
+    font-size: 10px;
+    line-height: 1.35;
+}
+
+.confession-reveal {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 7px;
+    border: 1px solid var(--phone-border, var(--line-soft));
+    border-radius: 12px;
+    background: var(--phone-surface, var(--card));
+    color: var(--phone-text, var(--ink));
+}
+
+.confession-reveal[hidden] {
+    display: none;
+}
+
+.confession-reveal-count {
+    color: var(--phone-muted, var(--ink-soft));
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.confession-reveal-subject {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.confession-reveal-subject small {
+    color: var(--phone-muted, var(--ink-soft));
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .1em;
+}
+
+.confession-reveal-subject strong {
+    color: var(--phone-text, var(--ink));
+    font-size: 15px;
+}
+
+.confession-reveal-response {
+    margin: 0 0 3px;
+    padding: 7px;
+    border-left: 2px solid var(--neon-pink, #ff0055);
+    border-radius: 0 8px 8px 0;
+    background: var(--phone-bg, #17191e);
+    color: var(--phone-text, var(--ink));
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    line-height: 1.4;
+}
+
+.confession-reveal-author {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding-top: 6px;
+    border-top: 1px solid var(--phone-border, var(--line-soft));
+}
+
+.confession-reveal-author span {
+    color: var(--phone-muted, var(--ink-soft));
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.confession-reveal-author strong {
+    color: var(--phone-text, var(--ink));
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.confession-reveal-guesses {
+    border-top: 1px solid var(--phone-border, var(--line-soft));
+}
+
+.confession-reveal-guesses summary {
+    padding: 6px 0 2px;
+    color: var(--phone-muted, var(--ink-soft));
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.confession-reveal-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px 8px;
+    padding: 5px 0 2px;
+}
+
+.confession-reveal-details p {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+}
+
+.confession-reveal-details span {
+    color: var(--phone-muted, var(--ink-soft));
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.confession-reveal-details strong {
+    color: var(--phone-text, var(--ink));
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.confession-reveal-navigation {
+    display: flex;
+    gap: 7px;
+}
+
+.confession-reveal-navigation button {
+    min-height: 32px;
+    flex: 1 1 0;
+    padding: 5px;
+    font-size: 12px;
+}
+
+.confession-reveal-navigation button:disabled {
+    opacity: .45;
+    cursor: default;
 }
 
 .phone-coin-panel {

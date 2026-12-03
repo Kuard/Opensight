@@ -17,6 +17,7 @@ const Phone = {
     infoView: null,
     settingsView: null,
     coinView: null,
+    confessionView: null,
     slotView: null,
     stage: null,
     activeApp: null,
@@ -37,6 +38,7 @@ const Phone = {
         this.infoView = document.getElementById('phoneInfoView');
         this.settingsView = document.getElementById('phoneSettingsView');
         this.coinView = document.getElementById('phoneCoinView');
+        this.confessionView = document.getElementById('phoneConfessionView');
         this.slotView = document.getElementById('phoneSlotView');
 
         const app = document.querySelector('.app-container');
@@ -45,6 +47,7 @@ const Phone = {
             app.appendChild(this.stage);
         }
         this.mountCoinPanels();
+        this.mountConfessionPanel();
 
         document.querySelectorAll('[data-phone-control]').forEach(button => {
             button.addEventListener('click', () => this.pressControl(button));
@@ -104,6 +107,18 @@ const Phone = {
         });
     },
 
+    mountConfessionPanel() {
+        const target = document.getElementById('phoneConfessionPanel');
+        const footer = document.getElementById('phoneConfessionFooter');
+        const screen = document.getElementById('scrSocialMode');
+        if (!target || !screen) return;
+        while (screen.firstElementChild) {
+            const element = screen.firstElementChild;
+            if (footer && element.id === 'socialModeNextBtn') footer.appendChild(element);
+            else target.appendChild(element);
+        }
+    },
+
     updateClock() {
         const clock = document.getElementById('phoneClock');
         if (!clock) return;
@@ -117,6 +132,7 @@ const Phone = {
             info: this.infoView,
             settings: this.settingsView,
             coin: this.coinView,
+            confessions: this.confessionView,
             slots: this.slotView
         };
         Object.entries(views).forEach(([name, element]) => {
@@ -281,6 +297,15 @@ const Phone = {
         this.open();
     },
 
+    openConfessionApp() {
+        this.returnApp = null;
+        this.homeReturnApp = null;
+        this.activeApp = 'confessions';
+        this.updateReturnToGame();
+        this.setView('confessions');
+        this.open();
+    },
+
     close() {
         const device = document.getElementById('phoneDevice');
         if (!device || !this.stage) return;
@@ -290,7 +315,8 @@ const Phone = {
         this.renderCracks();
         const resumeApp = this.homeReturnApp;
         const canWake = this.subjectActive || this.activeApp === 'coin' ||
-            resumeApp === 'coin' || resumeApp === 'slots';
+            this.activeApp === 'confessions' || resumeApp === 'coin' ||
+            resumeApp === 'confessions' || resumeApp === 'slots';
         this.stage.classList.toggle('can-wake', canWake);
         if (resumeApp && canWake) {
             this.activeApp = resumeApp;
@@ -728,6 +754,12 @@ const Phone = {
             this.showCoinPhase(this.coinPhase);
             return;
         }
+        if (returnApp === 'confessions') {
+            this.activeApp = 'confessions';
+            this.setView('confessions');
+            this.open();
+            return;
+        }
         if (returnApp === 'info') {
             this.activeApp = 'info';
             this.setView('info');
@@ -759,7 +791,9 @@ const Phone = {
         }
         if (this.activeApp !== 'controls') {
             const app = this.activeApp === 'info' ? this.returnApp : this.activeApp;
-            this.homeReturnApp = app === 'coin' || app === 'slots' ? app : null;
+            this.homeReturnApp = app === 'coin' || app === 'confessions' || app === 'slots'
+                ? app
+                : null;
             this.returnApp = null;
             this.activeApp = 'controls';
             this.updateReturnToGame();
@@ -771,19 +805,24 @@ const Phone = {
     updateReturnToGame() {
         const button = document.getElementById('phoneReturnToGame');
         if (!button) return;
-        const labels = { coin: 'Return to Spotlight', slots: 'Return to Slot Machine' };
+        const labels = {
+            coin: 'Return to Spotlight',
+            confessions: 'Return to Confessions',
+            slots: 'Return to Slot Machine'
+        };
         button.hidden = !labels[this.homeReturnApp];
         button.textContent = labels[this.homeReturnApp] || '';
     },
 
     returnToGame() {
         const app = this.homeReturnApp;
-        if (app !== 'coin' && app !== 'slots') return;
+        if (app !== 'coin' && app !== 'confessions' && app !== 'slots') return;
         this.homeReturnApp = null;
         this.returnApp = null;
         this.activeApp = app;
         this.updateReturnToGame();
         if (app === 'coin') this.showCoinPhase(this.coinPhase);
+        else if (app === 'confessions') this.openConfessionApp();
         else this.open();
     },
 

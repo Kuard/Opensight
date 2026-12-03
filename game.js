@@ -248,25 +248,59 @@ function resetLobbyDefaultsUI() {
 }
 
 // ── HELPERS ────────────────────────────────────────────────────────────────────
-let notebookTransitionTimer = null;
-const pageTurnTimers = new Map();
+let screenTransitionElement = null;
+let screenTransitionHandler = null;
+
+function clearScreenTransitions() {
+    if (screenTransitionElement && screenTransitionHandler) {
+        screenTransitionElement.removeEventListener('animationend', screenTransitionHandler);
+        screenTransitionElement.removeEventListener('animationcancel', screenTransitionHandler);
+    }
+    screenTransitionElement = null;
+    screenTransitionHandler = null;
+    document.querySelectorAll('.screen.notebook-transition-outgoing').forEach(screen => {
+        screen.classList.remove('active');
+    });
+    document.querySelectorAll('.screen').forEach(screen => {
+        screen.classList.remove(
+            'notebook-transition-outgoing',
+            'notebook-transition-incoming',
+            'notebook-camera-zoom-in',
+            'notebook-camera-zoom-out',
+            'notebook-camera-reveal',
+            'page-turn-enter'
+        );
+    });
+}
+
+function watchScreenTransition(element) {
+    if (!element) return;
+    const finish = event => {
+        if (event.target !== element) return;
+        clearScreenTransitions();
+    };
+    screenTransitionElement = element;
+    screenTransitionHandler = finish;
+    element.addEventListener('animationend', finish);
+    element.addEventListener('animationcancel', finish);
+}
 
 function showScreen(id) {
     if (id === 'scrLobby') closeLobbySettings();
     const previousScreen = document.querySelector('.screen.notebook-transition-incoming.active')
         || document.querySelector('.screen.active');
-    pageTurnTimers.forEach((timer, screen) => {
-        window.clearTimeout(timer);
-        screen.classList.remove('page-turn-enter');
-    });
-    pageTurnTimers.clear();
     const shouldTurnPage = previousScreen && previousScreen.id !== id;
+    clearScreenTransitions();
     const isNotebookScreen = screen => screen && ['scrMenu', 'scrJoin', 'scrLobby'].includes(screen.id);
     const isGamePageScreen = screen => screen && [
         'scrGambling', 'scrWriterInput', 'scrRevealStage', 'scrSubjectLounge',
         'scrCoinPhase1', 'scrCoinPhase2', 'scrCoinStage', 'scrCoinReputation',
         'scrOpenbox', 'scrSocialMode'
     ].includes(screen.id);
+    const zoomingIntoLobby = shouldTurnPage && id === 'scrLobby' &&
+        ['scrMenu', 'scrJoin'].includes(previousScreen.id);
+    const zoomingOutToNotebook = shouldTurnPage &&
+        isGamePageScreen(previousScreen) && isNotebookScreen($(id));
     if (isGamePageScreen(previousScreen)) previousScreen.classList.add('notebook-game-page');
     if (isGamePageScreen($(id))) $(id).classList.add('notebook-game-page');
     const notebookTransition = shouldTurnPage && (
@@ -274,14 +308,6 @@ function showScreen(id) {
         || isGamePageScreen(previousScreen)
         || isGamePageScreen($(id))
     );
-    const pageForScreen = screen => {
-        if (screen.id === 'scrMenu') {
-            return screen.querySelector('.green-notebook');
-        }
-        if (screen.id === 'scrJoin') return screen.querySelector('.open-notebook-page');
-        if (screen.id === 'scrLobby') return screen.querySelector('.lobby-notebook-page');
-        return screen;
-    };
     const isCoverScene = id === 'scrMenu' || id === 'scrJoin';
     const menuActions = document.querySelectorAll(
         '#scrMenu .notebook-choice, #scrMenu .cover-leave-button'
@@ -294,14 +320,6 @@ function showScreen(id) {
     } else if (id === 'scrJoin') {
         joinActions.forEach(action => { action.hidden = false; });
     }
-    if (previousScreen && previousScreen.id === 'scrMenu' && id !== 'scrMenu') {
-        const notebook = $('introNotebook');
-        if (notebook) {
-            window.clearTimeout(notebook.openTimer);
-            notebook.openTimer = null;
-            notebook.classList.remove('is-zooming');
-        }
-    }
     const app = document.querySelector('.app-container');
     document.body.classList.toggle('cover-scene', isCoverScene);
     document.body.classList.toggle('notebook-scene', id === 'scrLobby');
@@ -310,35 +328,18 @@ function showScreen(id) {
     app.classList.toggle('notebook-scene', id === 'scrLobby');
     app.classList.toggle('openbox-active', id === 'scrOpenbox');
 
-    if (notebookTransitionTimer !== null) {
-        window.clearTimeout(notebookTransitionTimer);
-        notebookTransitionTimer = null;
-        document.querySelectorAll('.screen.notebook-transition-outgoing').forEach(screen => {
-            screen.classList.remove('active', 'notebook-transition-outgoing');
-        });
-        document.querySelectorAll('.screen.notebook-transition-incoming').forEach(screen => {
-            screen.classList.remove('notebook-transition-incoming');
-        });
-        document.querySelectorAll('.notebook-page-leaving').forEach(page => {
-            page.classList.remove('notebook-page-leaving');
-        });
-    }
-
     if (id === 'scrMenu') {
         const notebook = $('introNotebook');
-        window.clearTimeout(notebook.openTimer);
-        notebook.classList.remove('is-opening', 'is-zooming', 'is-rising', 'is-intro');
-        const cover = notebook.querySelector('.notebook-cover-face');
-        cover.inert = false;
-        cover.setAttribute('aria-hidden', 'false');
-        if (!notebookTransition) {
-            window.requestAnimationFrame(() => {
-                if (!notebook.isConnected
-                    || !$('scrMenu').classList.contains('active')
-                    || notebook.classList.contains('is-opening-pending')
-                    || notebook.classList.contains('is-opening')) return;
-                Animations.replay(notebook, 'is-rising');
-            });
+        if (notebook) {
+            if (shouldTurnPage && previousScreen.id !== 'scrMenu') {
+                Animations.cycleNotebookPalette(notebook);
+            }
+            notebook.classList.remove('is-opening-pending', 'is-opening', 'is-rising', 'is-intro');
+            const cover = notebook.querySelector('.notebook-cover-face');
+            if (cover) {
+                cover.inert = false;
+                cover.setAttribute('aria-hidden', 'false');
+            }
         }
     }
 
@@ -347,33 +348,29 @@ function showScreen(id) {
     }
     $(id).classList.add('active');
     if (notebookTransition) {
-        const outgoingPage = pageForScreen(previousScreen);
         previousScreen.classList.add('notebook-transition-outgoing');
         $(id).classList.add('notebook-transition-incoming');
-        if (outgoingPage) outgoingPage.classList.add('notebook-page-leaving');
-        const transitionDuration = Animations.duration(520);
-        notebookTransitionTimer = window.setTimeout(() => {
-            previousScreen.classList.remove('active', 'notebook-transition-outgoing');
-            $(id).classList.remove('notebook-transition-incoming');
-            if (outgoingPage) outgoingPage.classList.remove('notebook-page-leaving');
-            notebookTransitionTimer = null;
-        }, transitionDuration);
+        if (zoomingIntoLobby) {
+            $(id).classList.add('notebook-camera-zoom-in');
+            watchScreenTransition($(id));
+        } else if (zoomingOutToNotebook) {
+            previousScreen.classList.add('notebook-camera-zoom-out');
+            $(id).classList.add('notebook-camera-reveal');
+            watchScreenTransition(previousScreen);
+        } else {
+            watchScreenTransition($(id));
+        }
     } else if (shouldTurnPage) {
         const screen = $(id);
-        Animations.replay(screen, 'page-turn-enter');
-        const timer = window.setTimeout(() => {
-            if (pageTurnTimers.get(screen) !== timer) return;
-            screen.classList.remove('page-turn-enter');
-            pageTurnTimers.delete(screen);
-        }, Animations.duration(520));
-        pageTurnTimers.set(screen, timer);
+        screen.classList.add('page-turn-enter');
+        watchScreenTransition(screen);
     }
     $(id).scrollTop = 0;
     const phoneLauncherButton = $('phoneLauncherBtn');
     const hiddenPhoneScreens = [
         'scrMenu', 'scrJoin', 'scrLobby', 'scrGambling',
         'scrCoinPhase1', 'scrCoinPhase2', 'scrCoinStage', 'scrCoinReputation',
-        'scrSubjectLounge'
+        'scrSubjectLounge', 'scrSocialMode'
     ];
     if (phoneLauncherButton) {
         phoneLauncherButton.style.display = hiddenPhoneScreens.includes(id) ? 'none' : '';
@@ -383,6 +380,12 @@ function showScreen(id) {
     if (window.Phone) {
         if (id === 'scrSubjectLounge') {
             if (!Phone.subjectActive) Phone.openForSubject();
+        } else if (id === 'scrSocialMode') {
+            Phone.stopEvents();
+            if (Phone.activeApp !== 'confessions') {
+                Phone.activeApp = null;
+                Phone.close();
+            }
         } else if (['scrCoinPhase1', 'scrCoinPhase2', 'scrCoinStage', 'scrCoinReputation'].includes(id)) {
             Phone.stopEvents();
             if (Phone.activeApp !== 'coin') {

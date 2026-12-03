@@ -6,6 +6,8 @@ const SocialModes = (() => {
     let round = null;
     let viewer = {};
     let socialQuestions = {};
+    let confessionRevealEntries = [];
+    let confessionRevealIndex = 0;
 
     function isMode(mode) {
         return MODES.includes(mode);
@@ -118,12 +120,19 @@ const SocialModes = (() => {
         $('socialModeRound').textContent = options.roundText || '';
         $('socialModePrompt').textContent = options.prompt || '';
         $('socialModeStatus').textContent = options.status || '';
+        $('socialModeStatus').hidden = false;
         $('socialModeActions').replaceChildren();
+        $('socialModeGuessStep').hidden = true;
+        $('socialModeGuessResponseWrap').hidden = true;
+        $('socialModePromptLabel').hidden = true;
         $('socialModeResponseWrap').hidden = true;
         $('socialModeResponseWrap').style.display = 'none';
+        $('socialModeReveal').hidden = true;
         $('socialModeNextBtn').hidden = true;
         $('socialModeNextBtn').style.display = 'none';
+        $('phoneConfessionFooter').hidden = true;
         showScreen('scrSocialMode');
+        if (window.Phone) Phone.openConfessionApp();
     }
 
     function addChoice(label, onClick) {
@@ -230,6 +239,14 @@ const SocialModes = (() => {
             prompt: guessView.prompt,
             status: guessView.status
         });
+        $('socialModeGuessStep').dataset.step = String(guessView.step);
+        $('socialModeGuessStepNumber').textContent = String(guessView.step);
+        $('socialModeGuessStepLabel').textContent =
+            `STEP ${guessView.step} OF 2 · ${guessView.stepLabel}`;
+        $('socialModeGuessStep').hidden = false;
+        $('socialModePromptLabel').hidden = false;
+        $('socialModeGuessResponse').textContent = guessView.response || '';
+        $('socialModeGuessResponseWrap').hidden = false;
         if (data.hasVoted) return;
         if (!data.authorGuess) {
             data.players
@@ -635,28 +652,65 @@ const SocialModes = (() => {
         room.scores = data.scores || room.scores;
         room.currentSubject = '';
         room.currentPrompt = ConfessionsMode.previewQuestion(data.question);
-        room.cards = ConfessionsMode.buildRevealCards(data.submissions || [], data.roundCount);
+        room.cards = [];
         room.communityVotes = {};
-        $('revealPromptLabel').innerText = room.currentPrompt;
-        $('revealInstructions').innerText = 'Tap DRAW to reveal each submission. Tap READ to go back.';
-        CardSystem.init($('cardsWrapper'), room.cards, {
-            navigationKey: JSON.stringify([room.id, room.roundCount, 'confessions-reveal']),
-            phase: 'socialReveal',
-            isFinalPresentation: false
+        confessionRevealEntries = Array.isArray(data.submissions) ? data.submissions : [];
+        confessionRevealIndex = 0;
+        renderPanel({
+            mode: 'confessions',
+            title: 'CONFESSIONS REVEALED',
+            roundText: `Round ${data.roundCount}`,
+            prompt: room.currentPrompt,
+            status: 'Use Previous and Next to reveal each answer.'
         });
-        showScreen('scrRevealStage');
-        const nextButton = $('nextRoundBtn');
+        $('socialModeReveal').hidden = false;
+        $('socialModeStatus').hidden = true;
+        $('socialModeTimer').hidden = true;
+        renderConfessionRevealEntry();
+        const nextButton = $('socialModeNextBtn');
         const roundLimitReached = room.maxRounds !== 'unlimited' &&
             room.roundCount >= room.maxRounds;
         if (net.role === 'host') {
+            nextButton.hidden = false;
             nextButton.style.display = 'block';
             nextButton.disabled = false;
             nextButton.textContent = roundLimitReached ? 'End Game' : 'Next Round';
             nextButton.onclick = () => startRound();
+            $('phoneConfessionFooter').hidden = false;
         } else {
+            nextButton.hidden = true;
             nextButton.style.display = 'none';
+            $('phoneConfessionFooter').hidden = true;
         }
-        $('returnLobbyBtn').style.display = 'none';
+    }
+
+    function renderConfessionRevealEntry() {
+        const entry = confessionRevealEntries[confessionRevealIndex];
+        $('socialModeRevealCount').textContent = confessionRevealEntries.length
+            ? `Submission ${confessionRevealIndex + 1} of ${confessionRevealEntries.length}`
+            : 'No submissions this round';
+        $('socialModeRevealSubject').textContent =
+            entry ? entry.subject || 'No subject selected' : 'No submissions';
+        $('socialModeRevealResponse').textContent =
+            entry ? entry.response || 'No answer submitted.' : 'There are no answers to reveal.';
+        $('socialModeRevealAuthor').textContent = entry ? entry.author || 'Unknown' : '—';
+        $('socialModeRevealAuthorGuesses').textContent =
+            entry ? (entry.correctAuthorGuessers || []).join(', ') || 'Nobody' : '—';
+        $('socialModeRevealSubjectGuesses').textContent =
+            entry ? (entry.correctSubjectGuessers || []).join(', ') || 'Nobody' : '—';
+        $('socialModeRevealPrevious').disabled =
+            !entry || confessionRevealIndex === 0;
+        $('socialModeRevealNext').disabled =
+            !entry || confessionRevealIndex >= confessionRevealEntries.length - 1;
+    }
+
+    function changeConfessionReveal(offset) {
+        if (!confessionRevealEntries.length) return;
+        confessionRevealIndex = Math.max(
+            0,
+            Math.min(confessionRevealEntries.length - 1, confessionRevealIndex + offset)
+        );
+        renderConfessionRevealEntry();
     }
 
     function showReveal(data) {
@@ -920,6 +974,7 @@ const SocialModes = (() => {
         sendStateToConnection,
         onPlayerLeft,
         reset,
-        submitConfession
+        submitConfession,
+        changeConfessionReveal
     };
 })();

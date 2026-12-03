@@ -30,16 +30,16 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Permanent+Marker&family=Caveat+Brush&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
     <link rel="stylesheet" href="theme.css?v=20261201-paper-theme1">
-    <link rel="stylesheet" href="style.css?v=20261201-compact-classic-text3">
+    <link rel="stylesheet" href="style.css?v=20261203-thin-input-focus1">
     <link rel="stylesheet" href="buttons.css?v=20261201-animations1">
     <link rel="stylesheet" href="cards.css?v=20261201-compact-classic-text3">
     <link rel="stylesheet" href="coinmode.css?v=coin-physical-slow-spin2">
     <link rel="stylesheet" href="blackjack.css?v=20261201-paper-theme1">
     <link rel="stylesheet" href="gambling.css?v=20261201-animations1">
-    <link rel="stylesheet" href="phone.css?v=20261201-phone-close-cleanup1">
+    <link rel="stylesheet" href="phone.css?v=20261203-thin-input-focus1">
     <link rel="stylesheet" href="openbox.css?v=20261202-social-timer-layout3">
-    <link rel="stylesheet" href="design-system.css?v=20261201-phone-close-cleanup1">
-    <link rel="stylesheet" href="animations.css?v=20261201-motion-slower1">
+    <link rel="stylesheet" href="design-system.css?v=20261203-thin-input-focus2">
+    <link rel="stylesheet" href="animations.css?v=notebook-camera-motion2">
     <style id="lobby-dropdown-inline">
         /* Lobby dropdowns: hides the native <select> (it opens the phone's own picker)
            so the custom menu from players.js is used. Kept inline so it works even
@@ -200,7 +200,7 @@
 
     <div class="screen active" id="scrMenu">
         <div class="notebook-stage">
-            <div class="green-notebook is-rising is-intro" id="introNotebook">
+            <div class="green-notebook is-rising is-intro" id="introNotebook" data-cover-palette="red">
                 <div class="notebook-open-page">
                     <div class="notebook-inside-heading">OPEN SIGHT</div>
                     <div class="notebook-inside-subtitle">Pick your seat</div>
@@ -619,6 +619,10 @@
                         <div class="phone-coin-panel" id="phoneCoinFlipPanel" hidden></div>
                         <div class="phone-coin-panel" id="phoneCoinReputationPanel" hidden></div>
                     </div>
+                    <div class="phone-view phone-confession-view" id="phoneConfessionView" hidden>
+                        <div class="phone-confession-panel" id="phoneConfessionPanel"></div>
+                        <div class="phone-confession-footer" id="phoneConfessionFooter" hidden></div>
+                    </div>
                     <div class="phone-view phone-slot-view" id="phoneSlotView" hidden>
                         <header class="casino-app-header">
                             <div><small id="phoneSlotKicker">OPENSIGHT CASINO</small><h2 id="phoneSlotTitle">Slot Machine</h2></div>
@@ -665,16 +669,48 @@
             <button type="button" class="circle-btn game-leave-button" onclick="triggerLeaveConfirmation()" title="Leave game" aria-label="Leave game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></button>
         </div>
         <div class="brand-subtitle" id="socialModeRound" style="text-align:center;"></div>
+        <div class="confession-guess-step" id="socialModeGuessStep" hidden>
+            <span class="confession-guess-step-number" id="socialModeGuessStepNumber"></span>
+            <strong id="socialModeGuessStepLabel"></strong>
+        </div>
         <div class="prompt-box">
+            <small class="confession-question-label" id="socialModePromptLabel" hidden>QUESTION</small>
             <div class="prompt-text" id="socialModePrompt"></div>
         </div>
-        <div class="timer-display" id="socialModeTimer">0:00</div>
+        <section class="confession-guess-response" id="socialModeGuessResponseWrap" hidden>
+            <small>ANONYMOUS ANSWER</small>
+            <p id="socialModeGuessResponse"></p>
+        </section>
+        <div class="timer-display" id="socialModeTimer" hidden>0:00</div>
         <p class="brand-subtitle" id="socialModeStatus" style="text-align:center;"></p>
         <div id="socialModeResponseWrap" hidden style="display:none; width:100%;">
-            <textarea class="card-textarea" id="socialModeResponse" placeholder="Write an anonymous response..." maxlength="500"></textarea>
-            <button type="button" class="btn-main" id="socialModeSubmitBtn" onclick="SocialModes.submitConfession()">Submit Response</button>
+            <label class="confession-response-label" for="socialModeResponse">YOUR ANONYMOUS ANSWER</label>
+            <textarea class="card-textarea" id="socialModeResponse" placeholder="Type your answer here..." maxlength="500"></textarea>
+            <small class="confession-response-hint">Up to 500 characters. Your name stays hidden.</small>
+            <button type="button" class="btn-main" id="socialModeSubmitBtn" onclick="SocialModes.submitConfession()">Lock In Answer</button>
         </div>
         <div id="socialModeActions" class="deck-grid"></div>
+        <section class="confession-reveal" id="socialModeReveal" hidden aria-live="polite">
+            <div class="confession-reveal-count" id="socialModeRevealCount"></div>
+            <div class="confession-reveal-subject">
+                <small>ABOUT</small>
+                <strong id="socialModeRevealSubject"></strong>
+            </div>
+            <small class="confession-reveal-answer-label">ANONYMOUS ANSWER</small>
+            <blockquote class="confession-reveal-response" id="socialModeRevealResponse"></blockquote>
+            <p class="confession-reveal-author"><span>Written by</span><strong id="socialModeRevealAuthor"></strong></p>
+            <details class="confession-reveal-guesses">
+                <summary>Show correct guesses</summary>
+                <div class="confession-reveal-details">
+                    <p><span>Writer guesses</span><strong id="socialModeRevealAuthorGuesses"></strong></p>
+                    <p><span>Subject guesses</span><strong id="socialModeRevealSubjectGuesses"></strong></p>
+                </div>
+            </details>
+            <div class="confession-reveal-navigation">
+                <button type="button" class="btn-secondary" id="socialModeRevealPrevious" onclick="SocialModes.changeConfessionReveal(-1)">Previous</button>
+                <button type="button" class="btn-secondary" id="socialModeRevealNext" onclick="SocialModes.changeConfessionReveal(1)">Next</button>
+            </div>
+        </section>
         <button type="button" class="btn-main" id="socialModeNextBtn" hidden style="display:none; margin-top:auto;">Next Question</button>
     </div>
 
@@ -720,7 +756,7 @@
 </div>
 
 <script src="vibrations.js?v=20261201-spotlight-name1"></script>
-<script src="animations.js?v=20261201-motion-slower1"></script>
+<script src="animations.js?v=20261203-cover-name-sync4"></script>
 <script src="networking.js?v=coin-reputation-variant1"></script>
 <script src="cards.js?v=20261201-animations1"></script>
 <script src="bots.js?v=20261201-confession-bot-answers1"></script>
@@ -734,7 +770,7 @@
 <script src="confessions.js?v=20261201-confession-two-guess1"></script>
 <script src="reputation.js?v=coin-reputation-phone-vote3"></script>
 <script src="socialModes.js?v=coin-reputation-phone-vote3"></script>
-<script src="game.js?v=20261201-spotlight-name1"></script>
+<script src="game.js?v=20261203-name-input2"></script>
 
 <script>
 (function(){

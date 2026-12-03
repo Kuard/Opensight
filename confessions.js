@@ -34,10 +34,10 @@ const ConfessionsMode = (() => {
         ui.setSharedRound('confessions', 'socialSubject', data.roundCount);
         ui.renderPanel({
             mode: 'confessions',
-            title: 'CONFESSIONS',
+            title: 'PICK A SUBJECT',
             roundText: `Round ${data.roundCount}`,
             prompt: previewQuestion(data.question),
-            status: 'Choose someone from the lobby to write about.'
+            status: 'Who should your answer be about?'
         });
         data.players.forEach(player => ui.addChoice(player, () => {
             ui.setStatus('Waiting for your question...');
@@ -59,10 +59,10 @@ const ConfessionsMode = (() => {
         ui.setSharedRound('confessions', 'socialWriting', data.roundCount);
         ui.renderPanel({
             mode: 'confessions',
-            title: 'CONFESSIONS',
+            title: 'WRITE AN ANSWER',
             roundText: `Round ${data.roundCount}`,
             prompt: data.question,
-            status: 'Write an anonymous response.'
+            status: 'Answer the question below. Your name stays hidden.'
         });
         ui.setResponseVisible(true);
         ui.clearResponse();
@@ -90,12 +90,16 @@ const ConfessionsMode = (() => {
     }
 
     function getGuessView(data) {
+        const guessingSubject = !!data.authorGuess;
         return {
-            title: data.authorGuess ? 'WHO WAS IT ABOUT?' : 'WHO WROTE THIS?',
-            prompt: `${data.question}\n\n${data.response}`,
+            title: guessingSubject ? 'WHO WAS IT ABOUT?' : 'WHO WROTE THIS?',
+            step: guessingSubject ? 2 : 1,
+            stepLabel: guessingSubject ? 'GUESS THE SUBJECT' : 'GUESS THE WRITER',
+            prompt: data.question,
+            response: data.response,
             status: data.hasVoted
                 ? 'Your guesses are locked. Waiting for the next submission...'
-                : data.authorGuess
+                : guessingSubject
                     ? `Who do you think ${data.authorGuess} wrote about?`
                     : 'Choose who you think wrote this response.'
         };

@@ -78,15 +78,31 @@
 @keyframes notebookRise {
     from {
         opacity: 0;
-        transform: translate3d(-5vw, 0, 0) scale(.98) rotateZ(-.8deg);
+        transform: translate3d(-1.5vw, 108vh, 0) scale(.92) rotateZ(-2.8deg);
     }
-    72% {
+    70% {
         opacity: 1;
-        transform: translate3d(.6vw, 0, 0) scale(1.004) rotateZ(.1deg);
+        transform: translate3d(.5vw, -1.2vh, 0) scale(1.018) rotateZ(.7deg);
+    }
+    86% {
+        transform: translate3d(0, .35vh, 0) scale(.997) rotateZ(-.15deg);
     }
     to {
         opacity: 1;
         transform: translate3d(0, 0, 0) scale(1) rotateZ(0);
+    }
+}
+
+@keyframes notebookCoverReveal {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+        visibility: hidden;
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+        visibility: visible;
     }
 }
 
@@ -133,14 +149,44 @@
 }
 
 @keyframes notebookPageEnter {
-    0% { opacity: 0; transform: translate3d(1.6%, 8px, 0) scale(.992); }
-    68% { opacity: 1; transform: translate3d(-.15%, -1px, 0) scale(1.001); }
+    0% { opacity: 0; transform: translate3d(1.6%, 12px, 0) scale(.975); }
+    68% { opacity: 1; transform: translate3d(-.15%, -1px, 0) scale(1.006); }
     100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
-@keyframes notebookPageSlideOut {
-    from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-    to { opacity: 0; transform: translate3d(-1.4%, -4px, 0) scale(.996); }
+@keyframes notebookPageFadeOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@keyframes notebookCameraZoomIn {
+    0% {
+        opacity: 0;
+        transform: perspective(1400px) translate3d(0, 7vh, 0) scale(.72) rotateX(3deg);
+    }
+    68% {
+        opacity: 1;
+        transform: perspective(1400px) translate3d(0, -4px, 0) scale(1.025) rotateX(-.35deg);
+    }
+    100% {
+        opacity: 1;
+        transform: perspective(1400px) translate3d(0, 0, 0) scale(1) rotateX(0);
+    }
+}
+
+@keyframes notebookCameraZoomOut {
+    0% {
+        opacity: 1;
+        transform: perspective(1400px) translate3d(0, 0, 0) scale(1) rotateX(0);
+    }
+    34% {
+        opacity: 1;
+        transform: perspective(1400px) translate3d(0, -4px, 0) scale(1.025) rotateX(-.35deg);
+    }
+    100% {
+        opacity: 0;
+        transform: perspective(1400px) translate3d(0, 7vh, 0) scale(.72) rotateX(3deg);
+    }
 }
 
 .deck-pill.active::before,
@@ -175,31 +221,29 @@
 }
 
 .green-notebook.is-rising {
-    animation: notebookRise 800ms var(--motion-ease-spring) both;
+    animation: notebookRise 980ms cubic-bezier(.22, .72, .24, 1) both;
 }
 
-.green-notebook.is-rising.is-intro {
-    animation-delay: 0s;
-}
-
-.green-notebook.is-opening {
-    animation: none;
+.green-notebook.is-intro .notebook-cover-content {
+    visibility: hidden;
+    pointer-events: none;
+    animation: notebookCoverReveal 420ms var(--motion-ease-out) 980ms both;
 }
 
 .green-notebook.is-opening .notebook-choice {
-    animation: notebookChoiceReveal 520ms var(--motion-ease-spring) both;
+    animation: notebookChoiceReveal 360ms var(--motion-ease-spring) both;
 }
 
 .green-notebook.is-opening .notebook-host {
-    animation-delay: 260ms;
+    animation-delay: 380ms;
 }
 
 .green-notebook.is-opening .notebook-join {
-    animation-delay: 360ms;
+    animation-delay: 480ms;
 }
 
 .open-notebook-page {
-    animation: notebookPageZoom 800ms var(--motion-ease-spring) both;
+    animation: notebookPageZoom 880ms cubic-bezier(.22, .72, .24, 1) both;
 }
 
 .screen.notebook-transition-incoming,
@@ -208,11 +252,22 @@
     animation: notebookPageEnter var(--motion-screen) var(--motion-ease-spring) both;
 }
 
-.green-notebook.notebook-page-leaving,
-.open-notebook-page.notebook-page-leaving,
-.lobby-notebook-page.notebook-page-leaving,
-.screen.notebook-page-leaving {
-    animation: notebookPageSlideOut var(--motion-screen) var(--motion-ease-out) both;
+.screen.notebook-transition-outgoing {
+    animation: notebookPageFadeOut var(--motion-screen) var(--motion-ease-out) both;
+}
+
+.screen.notebook-camera-zoom-in {
+    transform-origin: center center;
+    animation: notebookCameraZoomIn 900ms cubic-bezier(.2, .72, .24, 1) both;
+}
+
+.screen.notebook-camera-zoom-out {
+    transform-origin: center center;
+    animation: notebookCameraZoomOut 760ms cubic-bezier(.55, .08, .3, 1) both;
+}
+
+.screen.notebook-transition-incoming.notebook-camera-reveal {
+    animation: none;
 }
 
 .phone-device.is-shaking {
@@ -269,7 +324,9 @@
         scroll-behavior: auto !important;
         animation-duration: .01ms !important;
         animation-iteration-count: 1 !important;
+        animation-delay: 0s !important;
         transition-duration: .01ms !important;
+        transition-delay: 0s !important;
     }
 
     #btnModeClassic.active .mode-ring ellipse,
@@ -299,7 +356,4 @@
         animation: none;
     }
 
-    .green-notebook.is-rising.is-intro {
-        animation-delay: 0s;
-    }
 }
