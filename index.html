@@ -36,9 +36,9 @@
     <link rel="stylesheet" href="coinmode.css?v=coin-physical-slow-spin2">
     <link rel="stylesheet" href="blackjack.css?v=20261201-paper-theme1">
     <link rel="stylesheet" href="gambling.css?v=20261201-animations1">
-    <link rel="stylesheet" href="phone.css?v=20261211-notebook-paper4">
+    <link rel="stylesheet" href="phone.css?v=20261211-phone-camera-audio4">
     <link rel="stylesheet" href="openbox.css?v=20261202-social-timer-layout3">
-    <link rel="stylesheet" href="design-system.css?v=20261211-notebook-paper5">
+    <link rel="stylesheet" href="design-system.css?v=20261211-notebook-green-fit3">
     <link rel="stylesheet" href="animations.css?v=notebook-camera-motion2">
     <style id="lobby-dropdown-inline">
         /* Lobby dropdowns: hides the native <select> (it opens the phone's own picker)
@@ -503,6 +503,7 @@
             <button type="button" class="phone-wake-tab" id="phoneWakeTab" onclick="Phone.wakeOrDismiss()" aria-label="Open your phone">PHONE</button>
             <section class="phone-device" id="phoneDevice" aria-label="Simulated phone" aria-hidden="true">
                 <div class="phone-top-bezel" aria-hidden="true"><span class="phone-front-camera"></span><span class="phone-earpiece"></span></div>
+                <button type="button" class="phone-camera-button" onclick="Phone.showSelfie()" aria-label="Take a selfie" title="Camera"></button>
                 <div class="phone-screen">
                     <div class="phone-status-bar">
                         <span id="phoneClock">9:41</span>
@@ -569,11 +570,11 @@
                         <div class="phone-settings-content">
                             <section class="settings-control">
                                 <div class="settings-control-heading">
-                                    <label for="gameVolumeSlider">Game volume</label>
+                                    <label for="gameVolumeSlider">Audio volume</label>
                                     <output id="gameVolumeValue" for="gameVolumeSlider">100%</output>
                                 </div>
                                 <input id="gameVolumeSlider" class="settings-slider" type="range" min="0" max="100" step="1" value="100">
-                                <div class="settings-control-hint">Adjust game sound.</div>
+                                <div class="settings-control-hint">Adjust sound effects and music.</div>
                             </section>
                             <section class="settings-control">
                                 <div class="settings-control-heading">
@@ -650,6 +651,10 @@
                         <g class="crack-stage-4"><path d="m0 61 48-2 37 32 26 1"/><path d="m0 431 66-39 74 7 28-29"/><path d="m214 0-5 49 37 17 54-19"/><path d="m239 500-10-72 47-49"/></g>
                         <g class="crack-stage-5"><path d="m0 0 88 100 8 71 69 67-35 77 69 59-18 126"/><path d="m300 0-68 92-26 99 40 78-36 81 49 63-20 87"/><path d="m0 285 77 23 48-45 67 28 44-22 64 25"/><path d="m27 500 43-82-9-67 52-66 16-69-37-54"/><path d="m276 156-59-4-48 54-64-18-50 47-55-1"/><path d="m64 32 76 41 17 52 61-17"/></g>
                     </svg>
+                    <button type="button" class="phone-selfie-view" id="phoneSelfieView" onclick="Phone.dismissSelfie()" aria-label="Selfie camera photo. Tap to close." hidden>
+                        <img src="image/Kepernyokep_2024-02-22_181751.png" alt="A person taking a selfie with an old phone">
+                        <span>Tap the photo to close</span>
+                    </button>
                 </div>
                 <button type="button" class="phone-home-button" id="phoneHomeButton" onclick="Phone.home()" aria-label="Return to phone home"></button>
             </section>
@@ -755,8 +760,9 @@
 
 </div>
 
-<script src="vibrations.js?v=20261201-spotlight-name1"></script>
-<script src="animations.js?v=20261203-cover-name-sync4"></script>
+<script src="sounds.js?v=20261211-ambient-mixing1"></script>
+<script src="vibrations.js?v=20261211-haptic-strength-direction1"></script>
+<script src="animations.js?v=20261211-notebook-random-opening1"></script>
 <script src="networking.js?v=coin-reputation-variant1"></script>
 <script src="cards.js?v=20261201-animations1"></script>
 <script src="bots.js?v=20261201-confession-bot-answers1"></script>
@@ -766,11 +772,11 @@
 <script src="openbox.js?v=coin-reputation-variant1"></script>
 <script src="blackjack.js?v=20261116-shared-bots"></script>
 <script src="gambling.js?v=20261116-casino-unlimited"></script>
-<script src="phone.js?v=20261201-spotlight-name1"></script>
+<script src="phone.js?v=20261211-phone-camera-audio4"></script>
 <script src="confessions.js?v=20261201-confession-two-guess1"></script>
 <script src="reputation.js?v=coin-reputation-phone-vote3"></script>
 <script src="socialModes.js?v=coin-reputation-phone-vote3"></script>
-<script src="game.js?v=20261203-name-input2"></script>
+<script src="game.js?v=20261211-notebook-random-opening1"></script>
 
 <script>
 (function(){
@@ -800,17 +806,26 @@
   }
   var volumeSlider=document.getElementById('gameVolumeSlider');
   var volumeValue=document.getElementById('gameVolumeValue');
+  var phoneVolumeSlider=document.getElementById('phoneVolume');
   var vibrationSlider=document.getElementById('vibrationSlider');
   var vibrationValue=document.getElementById('vibrationValue');
   var vibrationHint=document.getElementById('vibrationHint');
   var savedVolume=readSetting('opensight-game-volume',100);
   var savedVibration=readSetting('opensight-vibration-strength',100);
-  volumeSlider.value=String(savedVolume);
   vibrationSlider.value=String(savedVibration);
-  Sound.setVolume(savedVolume/100);
+  window.setGameVolume=function(level){
+    var volume=Number(level);
+    volume=Number.isFinite(volume)?Math.max(0,Math.min(1,volume)):1;
+    var value=Math.round(volume*100);
+    Sound.setVolume(volume);
+    volumeSlider.value=String(value);
+    volumeValue.value=value+'%';
+    volumeValue.textContent=value+'%';
+    if(phoneVolumeSlider)phoneVolumeSlider.value=String(value);
+    saveSetting('opensight-game-volume',value);
+  };
+  window.setGameVolume(savedVolume/100);
   window.Vibrations.setIntensity(savedVibration/100);
-  volumeValue.value=savedVolume+'%';
-  volumeValue.textContent=savedVolume+'%';
   vibrationValue.value=savedVibration+'%';
   vibrationValue.textContent=savedVibration+'%';
   if(window.isSecureContext===false||!window.Vibrations.isSupported()){
@@ -820,11 +835,7 @@
     vibrationHint.textContent='Vibrations are off. Increase the intensity slider to test them.';
   }
   volumeSlider.addEventListener('input',function(){
-    var value=Number(volumeSlider.value);
-    Sound.setVolume(value/100);
-    volumeValue.value=value+'%';
-    volumeValue.textContent=value+'%';
-    saveSetting('opensight-game-volume',value);
+    window.setGameVolume(Number(volumeSlider.value)/100);
   });
   vibrationSlider.addEventListener('input',function(){
     var value=Number(vibrationSlider.value);

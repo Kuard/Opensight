@@ -1,63 +1,6 @@
 // ── UTILITIES ──────────────────────────────────────────────────────────────────
 const $ = id => document.getElementById(id);
 
-if (navigator.audioSession && 'type' in navigator.audioSession) {
-    try {
-        navigator.audioSession.type = 'ambient';
-    } catch (error) {
-        console.warn('Could not enable audio mixing with other apps.', error);
-    }
-};
-
-const Sound = {
-    ctx: null,
-    volume: 1,
-    setVolume(value) {
-        const volume = Number(value);
-        this.volume = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 1;
-    },
-    init() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
-    play(freq, type, duration) {
-        if (this.volume === 0) return;
-        try {
-            this.init();
-            const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-            osc.type = type; osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-            gain.gain.setValueAtTime(0.04 * this.volume, this.ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
-            osc.connect(gain); gain.connect(this.ctx.destination);
-            osc.start(); osc.stop(this.ctx.currentTime + duration);
-        } catch(e) {}
-    },
-    draw() {
-        this.playSketchSound(false);
-    },
-    drawRound() {
-        this.playSketchSound(true);
-    },
-    playSketchSound(isRound) {
-        if (this.volume === 0) return;
-        try {
-            this.init();
-            const now = this.ctx.currentTime;
-            const duration = isRound ? 0.13 : 0.09;
-            const oscillator = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-            oscillator.type = 'triangle';
-            oscillator.frequency.setValueAtTime(isRound ? 360 : 480, now);
-            oscillator.frequency.exponentialRampToValueAtTime(isRound ? 220 : 300, now + duration);
-            gain.gain.setValueAtTime(0.035 * this.volume, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-            oscillator.connect(gain);
-            gain.connect(this.ctx.destination);
-            oscillator.start(now);
-            oscillator.stop(now + duration);
-        } catch (error) {
-            console.warn('Could not synthesize UI sound.', error);
-        }
-    }
-};
-
 // ── QUESTION POOLS (Loaded dynamically) ─────────────────────────────────────────
 let QUESTIONS = {};
 
@@ -308,6 +251,9 @@ function showScreen(id) {
         || isGamePageScreen(previousScreen)
         || isGamePageScreen($(id))
     );
+    if (notebookTransition && isNotebookScreen(previousScreen) && isNotebookScreen($(id))) {
+        Sound.playEffect('pageFlip');
+    }
     const isCoverScene = id === 'scrMenu' || id === 'scrJoin';
     const menuActions = document.querySelectorAll(
         '#scrMenu .notebook-choice, #scrMenu .cover-leave-button'
@@ -332,7 +278,7 @@ function showScreen(id) {
         const notebook = $('introNotebook');
         if (notebook) {
             if (shouldTurnPage && previousScreen.id !== 'scrMenu') {
-                Animations.cycleNotebookPalette(notebook);
+                Animations.randomizeNotebookPalette(notebook);
             }
             notebook.classList.remove('is-opening-pending', 'is-opening', 'is-rising', 'is-intro');
             const cover = notebook.querySelector('.notebook-cover-face');

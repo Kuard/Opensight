@@ -13,6 +13,7 @@ const Phone = {
     notificationTimer: null,
     shutdownTimer: null,
     freezeTimer: null,
+    selfieTimer: null,
     controlView: null,
     infoView: null,
     settingsView: null,
@@ -52,6 +53,17 @@ const Phone = {
         document.querySelectorAll('[data-phone-control]').forEach(button => {
             button.addEventListener('click', () => this.pressControl(button));
         });
+
+        const device = document.getElementById('phoneDevice');
+        if (device) {
+            device.addEventListener('click', event => {
+                const button = event.target instanceof Element ? event.target.closest('button') : null;
+                if (!button || button.disabled || !window.Sound ||
+                    typeof window.Sound.playEffect !== 'function') return;
+                if (button.classList.contains('phone-camera-button')) return;
+                window.Sound.playEffect('phoneVibration');
+            });
+        }
 
         [['phoneBrightness', 'brightness'], ['phoneVolume', 'volume']].forEach(([id, name]) => {
             const slider = document.getElementById(id);
@@ -309,6 +321,7 @@ const Phone = {
     close() {
         const device = document.getElementById('phoneDevice');
         if (!device || !this.stage) return;
+        this.dismissSelfie();
         device.classList.remove('is-open');
         device.setAttribute('aria-hidden', 'true');
         this.stage.classList.remove('is-phone-open');
@@ -406,6 +419,27 @@ const Phone = {
         this.hapticFallback();
     },
 
+    showSelfie() {
+        if (!this.available || this.homePresses >= 100 ||
+            !this.stage || !this.stage.classList.contains('is-phone-open')) return false;
+        const view = document.getElementById('phoneSelfieView');
+        if (!view) return false;
+        window.clearTimeout(this.selfieTimer);
+        view.hidden = false;
+        if (window.Sound && typeof window.Sound.playEffect === 'function') {
+            window.Sound.playEffect('photo');
+        }
+        this.selfieTimer = window.setTimeout(() => this.dismissSelfie(), 3000);
+        return true;
+    },
+
+    dismissSelfie() {
+        window.clearTimeout(this.selfieTimer);
+        this.selfieTimer = null;
+        const view = document.getElementById('phoneSelfieView');
+        if (view) view.hidden = true;
+    },
+
     updateStatusIcons() {
         const icons = document.getElementById('phoneStatusIcons');
         if (icons) icons.textContent = this.airplaneMode ? '✈ ◉ ▰' : '▮▮▮ ◉ ▰';
@@ -417,6 +451,8 @@ const Phone = {
         const device = document.getElementById('phoneDevice');
         if (name === 'brightness') {
             this.applyBrightness(level);
+        } else if (typeof window.setGameVolume === 'function') {
+            window.setGameVolume(level);
         } else if (typeof Sound !== 'undefined' && typeof Sound.setVolume === 'function') {
             Sound.setVolume(level);
         }
@@ -778,15 +814,23 @@ const Phone = {
 
     home() {
         if (!this.available || this.homePresses >= 100) return;
+        const previousCrackStage = Math.min(5, Math.floor(this.crackPresses / 20));
         this.homePresses += 1;
         this.crackPresses = this.homePresses === 100 ? 100 : this.crackPresses + 1;
+        const crackStage = Math.min(5, Math.floor(this.crackPresses / 20));
         this.renderCracks();
+        if (crackStage > previousCrackStage && crackStage < 5) {
+            const pitches = [1.12, 0.9, 1.18, 0.84];
+            Sound.playEffect('glassCrack', { pitch: pitches[crackStage - 1] });
+        }
         this.hapticFallback();
         if (this.homePresses === 100) {
             window.clearInterval(this.eventTimer);
             window.clearTimeout(this.shutdownTimer);
             this.eventTimer = null;
             this.shutdownTimer = null;
+            this.dismissSelfie();
+            Sound.playEffect('glassBreak');
             this.notify('Screen fully cracked. Still somehow scrolling.');
         }
         if (this.activeApp !== 'controls') {

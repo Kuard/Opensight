@@ -438,6 +438,44 @@
     font-size: 10px;
 }
 
+.phone-selfie-view {
+    position: absolute;
+    z-index: 6;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+    padding: 18px;
+    border: 0;
+    border-radius: inherit;
+    background: rgba(7, 9, 13, .94);
+    color: #fff;
+    cursor: pointer;
+}
+
+.phone-selfie-view[hidden] {
+    display: none;
+}
+
+.phone-selfie-view img {
+    display: block;
+    max-width: 100%;
+    max-height: calc(100% - 34px);
+    border-radius: 12px;
+    object-fit: contain;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+}
+
+.phone-selfie-view span {
+    color: rgba(255, 255, 255, .76);
+    font-size: 11px;
+    letter-spacing: .3px;
+}
+
 .phone-sliders {
     display: grid;
     flex: 0 0 auto;
@@ -2407,11 +2445,76 @@ body.notebook-game-scene {
 }
 
 .phone-device {
-    width: min(90vw, 350px, calc((100dvh - 32px) * .5625));
+    width: min(90vw, 350px, calc((100dvh - 32px) * .475));
     height: auto;
-    aspect-ratio: 9 / 16;
+    aspect-ratio: 0.475;
     max-height: calc(100dvh - 32px);
     flex: 0 0 auto;
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: url("image/IPhone_5.png") center / 115% 103.2% no-repeat;
+    box-shadow: none;
+}
+
+.phone-top-bezel {
+    display: none;
+}
+
+.phone-screen {
+    position: absolute;
+    top: 14.3%;
+    left: 7.5%;
+    width: 87.5%;
+    height: 72.3%;
+    min-height: 0;
+    flex: none;
+    border: 0;
+    border-radius: 0;
+    z-index: 2;
+}
+
+.phone-camera-button {
+    position: absolute;
+    z-index: 3;
+    top: 3.5%;
+    left: 50%;
+    width: 8%;
+    height: auto;
+    aspect-ratio: 1;
+    padding: 0;
+    transform: translateX(-50%);
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+}
+
+.phone-camera-button:focus-visible {
+    outline: 2px solid #8eafff;
+    outline-offset: 2px;
+}
+
+.phone-home-button {
+    position: absolute;
+    z-index: 3;
+    top: 89%;
+    left: 50%;
+    width: 22%;
+    height: auto;
+    aspect-ratio: 1;
+    margin: 0;
+    padding: 0;
+    transform: translateX(-50%);
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: none;
+}
+
+.phone-device.is-shattered .phone-home-button {
+    box-shadow: none;
 }
 
 .phone-screen.is-flashlight {
@@ -2419,7 +2522,7 @@ body.notebook-game-scene {
 }
 
 .phone-device.is-rotation-locked .phone-screen {
-    border-color: #6a83d5;
+    box-shadow: inset 0 0 0 2px #6a83d5;
 }
 
 .phone-input-row {
@@ -3326,9 +3429,9 @@ body.notebook-game-scene {
     .phone-slot-view .phone-slot-skip { min-height: 30px; }
 
     .phone-device {
-        width: min(90vw, 350px, calc((100dvh - 32px) * .5625));
+        width: min(90vw, 350px, calc((100dvh - 32px) * .475));
         height: auto;
-        aspect-ratio: 9 / 16;
+        aspect-ratio: 0.475;
         max-height: calc(100dvh - 32px);
     }
 

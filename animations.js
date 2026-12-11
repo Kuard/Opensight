@@ -57,7 +57,7 @@ const Animations = (() => {
             '--notebook-cover-inside-edge': '#5a4260'
         }
     ];
-    let notebookPaletteIndex = 1;
+    let notebookPaletteIndex = Math.floor(Math.random() * notebookPaletteNames.length);
 
     function applyNotebookPalette(notebook, paletteIndex) {
         notebook.dataset.coverPalette = notebookPaletteNames[paletteIndex];
@@ -66,9 +66,10 @@ const Animations = (() => {
         });
     }
 
-    function cycleNotebookPalette(notebook) {
+    function randomizeNotebookPalette(notebook) {
         if (!notebook) return;
-        notebookPaletteIndex = (notebookPaletteIndex + 1) % notebookPalettes.length;
+        const nextIndex = Math.floor(Math.random() * (notebookPalettes.length - 1));
+        notebookPaletteIndex = nextIndex >= notebookPaletteIndex ? nextIndex + 1 : nextIndex;
         applyNotebookPalette(notebook, notebookPaletteIndex);
     }
 
@@ -128,5 +129,5 @@ const Animations = (() => {
     }
     window.openNotebook = openNotebook;
 
-    return { duration, prefersReducedMotion, replay, cycleNotebookPalette };
+    return { duration, prefersReducedMotion, replay, randomizeNotebookPalette };
 })();

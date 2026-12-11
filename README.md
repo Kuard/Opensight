@@ -20,8 +20,8 @@ it.
 Serve this folder over HTTP or HTTPS, then open `index.html`. A static server is
 required because the game fetches its question files; opening the HTML file
 directly with `file://` will not work reliably. UI sounds are synthesized in
-the browser. The CSS and JavaScript files sit beside `index.html` so the whole
-game can be uploaded together without preserving asset subfolders.
+the browser or played from local audio assets. Keep the `image/` and `sounds/`
+asset folders alongside `index.html` when hosting the game.
 
 ## File ownership
 
@@ -36,6 +36,9 @@ game can be uploaded together without preserving asset subfolders.
   notebook page turns that reveal the lobby and gameplay screens.
 - `animations.js` and `animations.css` own shared animation playback, CSS
   keyframes and animation rules, and reduced-motion behavior.
+- `sounds.js` owns synthesized UI audio, sampled effects, shared volume, and
+  optional background music playback. Phone button taps use a quieter vibration
+  effect, while the simulated camera plays the photo effect when it opens.
 - `socialModes.js` coordinates Confessions round state, PeerJS messages,
   timers, player roster, and scores.
 - `confessions.js` and `reputation.js` own their mode-specific question and

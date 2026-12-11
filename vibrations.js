@@ -14,6 +14,7 @@ const Vibrations = {
     _lastPreviewAt: 0,
     _lastChargeAt: 0,
     _lastPhoneSliderAt: 0,
+    _currentClickTarget: null,
     _requestCount: 0,
 
     _getApi() {
@@ -32,7 +33,7 @@ const Vibrations = {
         const now = Date.now();
         if (now - this._lastPreviewAt < 120) return;
         this._lastPreviewAt = now;
-        this._raw(Math.max(20, Math.round(100 * this.intensity)));
+        this._raw([70, 30, 70]);
     },
     charge(progress) {
         if (!this.enabled || this.intensity === 0 || !this.isSupported()) return;
@@ -40,15 +41,15 @@ const Vibrations = {
         if (now - this._lastChargeAt < 140) return;
         this._lastChargeAt = now;
         const normalizedProgress = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
-        this._raw(Math.round(8 + normalizedProgress * 18));
+        this._raw(Math.round(14 + normalizedProgress * 34));
     },
     phoneSlider(level) {
         if (!this.enabled || this.intensity === 0 || !this.isSupported()) return false;
         const now = Date.now();
-        if (now - this._lastPhoneSliderAt < 160) return false;
+        if (now - this._lastPhoneSliderAt < 120) return false;
         this._lastPhoneSliderAt = now;
         const normalizedLevel = Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0;
-        return this._raw(Math.round(8 + normalizedLevel * 42)) !== false;
+        return this._raw(Math.round(12 + normalizedLevel * 68)) !== false;
     },
     unsupportedMessage() {
         const userAgent = navigator.userAgent || '';
@@ -75,7 +76,7 @@ const Vibrations = {
             setHint('Vibrations are off. Increase the intensity slider to test them.');
             return false;
         }
-        const result = this._raw([45, 60, 45], true);
+        const result = this._raw([60, 35, 60], true);
         setHint(result
             ? 'The browser accepted the request. If you felt nothing, enable system vibration and turn off Do Not Disturb or power restrictions.'
             : 'The browser rejected the request. Keep this page visible and check browser and device vibration settings.');
@@ -92,9 +93,9 @@ const Vibrations = {
         if (!bypassCooldown && now - this._lastCallAt < 80) return null;
         const scaledPattern = Array.isArray(pattern)
             ? pattern.map((duration, index) => index % 2 === 0
-                ? Math.max(1, Math.round(duration * this.intensity))
+                ? Math.max(6, Math.round(duration * this.intensity))
                 : duration)
-            : Math.max(1, Math.round(pattern * this.intensity));
+            : Math.max(6, Math.round(pattern * this.intensity));
         this._requestCount += 1;
         try {
             if (api(scaledPattern) === false) return false;
@@ -106,11 +107,29 @@ const Vibrations = {
         }
     },
 
-    // ── Named patterns (existing behavior, preserved as-is) ──
-    tap()      { this._raw(45); },               // light UI tap (join/late-join)
-    click()    { this._raw(35); },               // standard button press
-    success()  { this._raw([20, 30, 40]); },      // winner/favorite selected (was inline Vibrate.buzz([20,30,40]))
-    coinFlip() { this._raw([15, 40, 15, 40]); },  // Spotlight Coin Toss: tap-to-flip the coin
+    // ── Named patterns ──
+    tap() { this._raw(55); },
+    click(target) {
+        const button = target || this._currentClickTarget;
+        const side = this._getButtonSide(button);
+        if (side === 'left') this._raw([66, 24, 32]);
+        else if (side === 'right') this._raw([32, 24, 66]);
+        else this._raw(62);
+    },
+    success()  { this._raw([42, 30, 68]); },
+    coinFlip() { this._raw([24, 34, 24, 34, 58]); },
+
+    _getButtonSide(button) {
+        if (!(button instanceof Element)) return 'center';
+        const app = button.closest('.app-container') || document.querySelector('.app-container');
+        const bounds = app ? app.getBoundingClientRect() : document.documentElement.getBoundingClientRect();
+        const buttonBounds = button.getBoundingClientRect();
+        if (!bounds.width) return 'center';
+        const offset = (buttonBounds.left + buttonBounds.width / 2 - (bounds.left + bounds.width / 2)) / bounds.width;
+        if (offset < -0.12) return 'left';
+        if (offset > 0.12) return 'right';
+        return 'center';
+    },
 
     // Generic escape hatch, kept for parity with the old Vibrate.buzz(pattern) API
     // in case any external/legacy code still calls it directly.
@@ -135,8 +154,10 @@ document.addEventListener('click', event => {
         target.dataset.haptic === 'none' ||
         target.getAttribute('aria-disabled') === 'true' ||
         target.disabled) return;
+    Vibrations._currentClickTarget = target;
     const requestCount = Vibrations._requestCount;
     window.setTimeout(() => {
-        if (Vibrations._requestCount === requestCount) Vibrations.click();
+        if (Vibrations._requestCount === requestCount) Vibrations.click(target);
+        if (Vibrations._currentClickTarget === target) Vibrations._currentClickTarget = null;
     }, 0);
 }, true);

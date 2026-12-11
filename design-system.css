@@ -721,6 +721,8 @@ select:focus-visible {
 }
 
 .green-notebook::before {
+    inset: 2px -1px 1px 1px;
+    border: 0;
     background-color: var(--notebook-paper);
     background-image:
         var(--grain),
@@ -772,6 +774,7 @@ select:focus-visible {
 }
 
 .notebook-cover-face {
+    border: 0;
     border-color: var(--notebook-cover-border);
     border-radius: 12px;
     background-color: var(--notebook-cover-base);
@@ -782,10 +785,58 @@ select:focus-visible {
     background-size: 220px 220px, 100% 100%, 100% 100%;
     box-shadow:
         0 20px 42px rgba(0, 0, 0, .32),
-        inset 0 0 0 1px var(--notebook-cover-edge-light),
         inset 0 -18px 28px var(--notebook-cover-shade);
     transition: transform .62s cubic-bezier(.22, .72, .24, 1), visibility 0s .62s;
     will-change: transform;
+}
+
+.green-notebook[data-cover-palette] .notebook-cover-face::before {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    border-radius: inherit;
+    background-image:
+        radial-gradient(ellipse at 50% 46%, transparent 48%, rgba(12, 14, 17, .3) 100%),
+        var(--notebook-cover-image);
+    background-position: center, var(--notebook-cover-image-position);
+    background-repeat: no-repeat;
+    background-size: 100% 100%, var(--notebook-cover-image-size);
+    content: "";
+    filter: var(--notebook-cover-image-filter, none);
+    pointer-events: none;
+}
+
+.green-notebook[data-cover-palette="green"] .notebook-cover-face {
+    --notebook-cover-image: url("image/red notebook.avif");
+    --notebook-cover-image-position: center 43%;
+    --notebook-cover-image-size: 164% 146%;
+    --notebook-cover-image-filter: hue-rotate(120deg) saturate(.78) brightness(1.1);
+}
+
+.green-notebook[data-cover-palette="red"] .notebook-cover-face {
+    --notebook-cover-image: url("image/red notebook.avif");
+    --notebook-cover-image-position: center 43%;
+    --notebook-cover-image-size: 164% 146%;
+}
+
+.green-notebook[data-cover-palette="blue"] .notebook-cover-face {
+    --notebook-cover-image: url("image/blue notebook.avif");
+    --notebook-cover-image-position: center 43%;
+    --notebook-cover-image-size: 164% 146%;
+}
+
+.green-notebook[data-cover-palette="ochre"] .notebook-cover-face {
+    --notebook-cover-image: url("image/red notebook.avif");
+    --notebook-cover-image-position: center 43%;
+    --notebook-cover-image-size: 164% 146%;
+    --notebook-cover-image-filter: hue-rotate(47deg) saturate(.9) brightness(1.4);
+}
+
+.green-notebook[data-cover-palette="plum"] .notebook-cover-face {
+    --notebook-cover-image: url("image/blue notebook.avif");
+    --notebook-cover-image-position: center 43%;
+    --notebook-cover-image-size: 164% 146%;
+    --notebook-cover-image-filter: hue-rotate(70deg) saturate(.72) brightness(.78);
 }
 
 .notebook-cover-face::after {
@@ -923,14 +974,10 @@ select:focus-visible {
 
 body.cover-scene {
     background-color: #765337;
-    background-image:
-        var(--grain),
-        repeating-linear-gradient(0deg, transparent 0 78px, rgba(43, 26, 12, .24) 79px, rgba(231, 184, 124, .11) 81px, transparent 83px 156px),
-        repeating-linear-gradient(1deg, rgba(255, 224, 177, .08) 0 1px, transparent 1px 4px, rgba(43, 26, 12, .1) 4px 5px, transparent 5px 13px),
-        radial-gradient(ellipse at 28% 24%, rgba(195, 141, 86, .32), transparent 58%),
-        linear-gradient(115deg, #9a7148, #68482c 52%, #8a613c);
-    background-size: 220px 220px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
-    background-blend-mode: soft-light, normal, soft-light, screen, normal;
+    background-image: url("image/desk background.jpg");
+    background-position: center top;
+    background-repeat: no-repeat;
+    background-size: cover;
 }
 
 
