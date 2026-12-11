@@ -14,8 +14,8 @@
     --paper-rule: rgba(83, 100, 91, .08);
     --paper-margin: rgba(184, 84, 66, .15);
     --notebook-paper: #faf6eb;
-    --notebook-rule: rgba(77, 91, 79, .1);
-    --notebook-margin: rgba(183, 83, 67, .16);
+    --notebook-rule: rgba(77, 91, 79, .055);
+    --notebook-margin: rgba(183, 83, 67, .12);
     --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .15 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
 
     --ink: #302f29;
@@ -59,8 +59,8 @@
     --paper-rule: rgba(236, 225, 199, .05);
     --paper-margin: rgba(232, 142, 116, .15);
     --notebook-paper: #282c24;
-    --notebook-rule: rgba(236, 225, 199, .07);
-    --notebook-margin: rgba(232, 142, 116, .16);
+    --notebook-rule: rgba(236, 225, 199, .045);
+    --notebook-margin: rgba(232, 142, 116, .12);
     --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
 
     --ink: #f2ead8;

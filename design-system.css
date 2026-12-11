@@ -721,13 +721,13 @@ select:focus-visible {
 }
 
 .green-notebook::before {
-    background-color: #e8eeeb;
+    background-color: var(--notebook-paper);
     background-image:
         var(--grain),
-        repeating-linear-gradient(0deg, transparent 0 3px, rgba(74, 84, 72, .12) 4px 5px),
-        linear-gradient(135deg, #fffdf2, #dfd6c6);
-    background-size: 220px 220px, 100% 100%, 100% 100%;
-    box-shadow: 5px 5px 0 rgba(55, 37, 22, .58), 10px 12px 22px rgba(0, 0, 0, .3);
+        linear-gradient(135deg, rgba(255, 255, 255, .12), rgba(0, 0, 0, .035));
+    background-size: 220px 220px, 100% 100%;
+    background-repeat: repeat, no-repeat;
+    box-shadow: 2px 2px 0 rgba(55, 37, 22, .26), 5px 7px 14px rgba(0, 0, 0, .22);
 }
 
 .notebook-open-page,
@@ -786,20 +786,6 @@ select:focus-visible {
         inset 0 -18px 28px var(--notebook-cover-shade);
     transition: transform .62s cubic-bezier(.22, .72, .24, 1), visibility 0s .62s;
     will-change: transform;
-}
-
-.notebook-cover-face::before {
-    position: absolute;
-    z-index: 1;
-    top: 12px;
-    bottom: 12px;
-    left: 13px;
-    width: 9px;
-    border-right: 1px solid rgba(255, 248, 226, .22);
-    background: linear-gradient(90deg, rgba(0, 0, 0, .24), rgba(255, 250, 236, .12), transparent);
-    box-shadow: 2px 0 4px rgba(0, 0, 0, .12);
-    content: "";
-    pointer-events: none;
 }
 
 .notebook-cover-face::after {
@@ -947,10 +933,6 @@ body.cover-scene {
     background-blend-mode: soft-light, normal, soft-light, screen, normal;
 }
 
-
-:root[data-theme="dark"] .green-notebook::before {
-    background-color: #dce5e1;
-}
 
 #scrMenu .notebook-open-page .cover-leave-button {
     min-height: 36px;

@@ -1060,13 +1060,13 @@ body.notebook-game-scene {
 .green-notebook::before {
     position: absolute;
     z-index: -1;
-    inset: 5px -5px 5px 5px;
+    inset: 2px -2px 2px 2px;
     border: 1px solid rgba(242, 241, 209, .8);
-    border-radius: 12px 9px 9px 12px;
+    border-radius: 8px 4px 4px 8px;
     background:
-        repeating-linear-gradient(0deg, transparent 0 5px, rgba(80, 57, 37, .1) 6px 7px),
+        repeating-linear-gradient(180deg, transparent 0 31px, var(--notebook-rule) 32px 33px),
         #e9e1d3;
-    box-shadow: 5px 4px 0 rgba(55, 37, 22, .58), 8px 8px 16px rgba(0, 0, 0, .35);
+    box-shadow: 2px 2px 0 rgba(55, 37, 22, .26), 5px 7px 14px rgba(0, 0, 0, .22);
     content: "";
 }
 
@@ -1128,16 +1128,6 @@ body.notebook-game-scene {
     backface-visibility: visible;
 }
 
-.notebook-cover-face::before {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 13px;
-    width: 2px;
-    background: rgba(239, 211, 176, .25);
-    content: "";
-}
-
 .notebook-cover-inside {
     position: absolute;
     z-index: 1;
@@ -1150,8 +1140,8 @@ body.notebook-game-scene {
 }
 
 .green-notebook.is-opening .notebook-cover-face {
-    visibility: hidden;
-    transform: rotateY(-166deg);
+    visibility: visible;
+    transform: rotateY(-96deg);
     box-shadow: -3px 6px 16px rgba(0, 0, 0, .32);
     pointer-events: none;
 }
@@ -1167,7 +1157,6 @@ body.notebook-game-scene {
     backface-visibility: hidden;
 }
 
-.green-notebook.is-opening .notebook-cover-content,
 .student-nameplate {
     display: flex;
     flex-direction: column;
