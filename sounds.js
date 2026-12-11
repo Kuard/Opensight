@@ -16,12 +16,21 @@ function preferAmbientAudioSession() {
 
 preferAmbientAudioSession();
 
+const SOUND_EFFECTS = {
+    glassBreak: { source: 'sounds/glass%20break.mp3', gain: 1, startTime: 1.15, duration: 0.9 },
+    glassCrack: { source: 'sounds/glass%20crack.mp3', gain: 0.7, useBuffer: true },
+    pageFlip: { source: 'sounds/page%20flip.mp3', gain: 1, startTime: 0.12 },
+    phoneVibration: { source: 'sounds/phone%20vibration.mp3', gain: 0.2, duration: 0.45 },
+    photo: { source: 'sounds/photo.mp3', gain: 1, duration: 0.9 }
+};
+
 const Sound = {
     ctx: null,
     volume: 1,
     _activeEffects: new Map(),
     _activeBufferEffects: new Map(),
     _effectBuffers: new Map(),
+    _effectBufferLoads: new Map(),
     _music: null,
     _musicGain: 0.12,
 
@@ -45,6 +54,53 @@ const Sound = {
         if (this.ctx.state === 'suspended') {
             this.ctx.resume().catch(error => console.warn('[audio] could not resume Web Audio', error));
         }
+    },
+
+    preloadEffect(name) {
+        const effect = SOUND_EFFECTS[name];
+        if (!effect || this._effectBuffers.has(effect.source) || this._effectBufferLoads.has(effect.source)) return;
+
+        try {
+            preferAmbientAudioSession();
+            if (!this.ctx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                this.ctx = new AudioContext();
+            }
+        } catch (error) {
+            console.warn(`[audio] could not prepare sound effect "${name}"`, error);
+            return;
+        }
+
+        this.loadEffectBuffer(name, effect);
+    },
+
+    loadEffectBuffer(name, effect) {
+        const cached = this._effectBuffers.get(effect.source);
+        if (cached) return Promise.resolve(cached);
+
+        const pending = this._effectBufferLoads.get(effect.source);
+        if (pending) return pending;
+
+        const context = this.ctx;
+        const loading = fetch(new URL(effect.source, document.baseURI))
+            .then(response => {
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                return response.arrayBuffer();
+            })
+            .then(data => context.decodeAudioData(data))
+            .then(decoded => {
+                this._effectBuffers.set(effect.source, decoded);
+                return decoded;
+            })
+            .catch(error => {
+                console.warn(`[audio] could not load sound effect "${name}"`, error);
+                return null;
+            })
+            .finally(() => this._effectBufferLoads.delete(effect.source));
+
+        this._effectBufferLoads.set(effect.source, loading);
+        return loading;
     },
 
     play(freq, type, duration) {
@@ -98,14 +154,7 @@ const Sound = {
 
     playEffect(name, options = {}) {
         if (this.volume === 0) return false;
-        const effects = {
-            glassBreak: { source: 'sounds/glass%20break.mp3', gain: 1, startTime: 1.15, duration: 0.9 },
-            glassCrack: { source: 'sounds/glass%20crack.mp3', gain: 0.7, useBuffer: true },
-            pageFlip: { source: 'sounds/page%20flip.mp3', gain: 1 },
-            phoneVibration: { source: 'sounds/phone%20vibration.mp3', gain: 0.2, duration: 0.45 },
-            photo: { source: 'sounds/photo.mp3', gain: 1, duration: 0.9 }
-        };
-        const effect = effects[name];
+        const effect = SOUND_EFFECTS[name];
         if (!effect) {
             console.warn(`[audio] unknown sound effect: ${name}`);
             return false;
@@ -116,7 +165,7 @@ const Sound = {
         const pitch = Number.isFinite(requestedPitch) && requestedPitch > 0
             ? Math.max(0.7, Math.min(1.3, requestedPitch))
             : 1;
-        if (effect.useBuffer || effect.startTime !== undefined || hasPitch) {
+        if (effect.useBuffer || effect.startTime !== undefined || hasPitch || window.AudioContext || window.webkitAudioContext) {
             return this.playBufferEffect(name, effect, pitch);
         }
 
@@ -189,6 +238,7 @@ const Sound = {
         }
 
         const playBuffer = buffer => {
+            if (this.volume === 0) return;
             let source = null;
             try {
                 source = context.createBufferSource();
@@ -209,23 +259,9 @@ const Sound = {
             }
         };
 
-        const buffer = this._effectBuffers.get(effect.source);
-        if (buffer) {
-            playBuffer(buffer);
-            return true;
-        }
-
-        fetch(new URL(effect.source, document.baseURI))
-            .then(response => {
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                return response.arrayBuffer();
-            })
-            .then(data => context.decodeAudioData(data))
-            .then(decoded => {
-                this._effectBuffers.set(effect.source, decoded);
-                playBuffer(decoded);
-            })
-            .catch(error => console.warn(`[audio] could not load sound effect "${name}"`, error));
+        this.loadEffectBuffer(name, effect).then(buffer => {
+            if (buffer) playBuffer(buffer);
+        });
         return true;
     },
 
@@ -263,3 +299,4 @@ const Sound = {
 };
 
 window.Sound = Sound;
+Sound.preloadEffect('pageFlip');

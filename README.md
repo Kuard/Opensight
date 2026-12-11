@@ -39,6 +39,8 @@ asset folders alongside `index.html` when hosting the game.
 - `sounds.js` owns synthesized UI audio, sampled effects, shared volume, and
   optional background music playback. Phone button taps use a quieter vibration
   effect, while the simulated camera plays the photo effect when it opens.
+  Effects use Web Audio and request ambient mixing where supported; browser and
+  operating-system support can still limit mixing with other audio.
 - `socialModes.js` coordinates Confessions round state, PeerJS messages,
   timers, player roster, and scores.
 - `confessions.js` and `reputation.js` own their mode-specific question and

@@ -52,9 +52,9 @@ textarea,
     left: 50%;
     right: auto;
     bottom: auto;
-    width: min(100vw, 56.25dvh, 500px);
+    width: min(94vw, 52.875dvh, 500px);
     max-width: none;
-    height: min(100dvh, 177.7777778vw, 888.8889px);
+    height: min(94dvh, 167.1111111vw, 888.8889px);
     max-height: none;
     aspect-ratio: 9 / 16;
     margin-inline: auto;
