@@ -21,7 +21,7 @@ const SOUND_EFFECTS = {
     glassCrack: { source: 'sounds/glass%20crack.mp3', gain: 0.7, useBuffer: true },
     pageFlip: { source: 'sounds/page%20flip.mp3', gain: 1, startTime: 0.12 },
     phoneVibration: { source: 'sounds/phone%20vibration.mp3', gain: 0.2, duration: 0.45 },
-    photo: { source: 'sounds/photo.mp3', gain: 1, duration: 0.9 }
+    photo: { source: 'sounds/photo.mp3', gain: 1, startTime: 0.02, duration: 0.88 }
 };
 
 const Sound = {
@@ -300,3 +300,4 @@ const Sound = {
 
 window.Sound = Sound;
 Sound.preloadEffect('pageFlip');
+Sound.preloadEffect('photo');

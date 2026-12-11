@@ -2100,7 +2100,7 @@ body.notebook-game-scene {
 @media (orientation: landscape) and (max-height: 500px) {
     .app-container:not(.cover-scene):not(.notebook-scene) {
         max-width: min(46vw, 500px);
-        height: min(94dvh, 81.7777778vw, 888.8889px);
+        height: min(100dvh, 81.7777778vw, 888.8889px);
     }
 
     #scrJoin .open-notebook-page {
@@ -2512,6 +2512,10 @@ body.notebook-game-scene {
     border-radius: 50%;
     background: transparent;
     box-shadow: none;
+}
+
+.phone-home-button:active {
+    background: transparent;
 }
 
 .phone-device.is-shattered .phone-home-button {
