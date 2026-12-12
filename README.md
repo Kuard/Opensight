@@ -19,9 +19,17 @@ it.
 
 Serve this folder over HTTP or HTTPS, then open `index.html`. A static server is
 required because the game fetches its question files; opening the HTML file
-directly with `file://` will not work reliably. UI sounds are synthesized in
-the browser or played from local audio assets. Keep the `image/` and `sounds/`
-asset folders alongside `index.html` when hosting the game.
+directly with `file://` will not work reliably. Use HTTPS when hosting for
+Android: vibration and PWA installation require a secure context. `localhost`
+is treated as secure only on the device running the server. UI sounds are
+synthesized in the browser or played from local audio assets. Keep the `image/`
+and `sounds/` asset folders alongside `index.html` when hosting the game.
+
+On Android, open the HTTPS site in Chrome or Samsung Internet and use the
+browser menu's **Install app** or **Add to Home screen** action. The manifest
+opens the installed game in a standalone portrait window. Browser and system
+settings still determine whether vibration is available; use **Test vibration**
+in the phone settings to check the current device.
 
 ## File ownership
 

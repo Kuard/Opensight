@@ -4,21 +4,14 @@
     <meta charset="UTF-8">
     <script>try{var _t=localStorage.getItem("opensight-theme");document.documentElement.dataset.theme=_t==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
     <meta name="theme-color" content="#f7f2e7">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <style>
-        /* iOS Safari ignores user-scalable=no, so double-tap zoom is blocked here instead. */
         html, body, * { touch-action: manipulation; }
         html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     </style>
-    <script>
-        /* Blocks iOS pinch-zoom for the whole app (including the installed PWA). */
-        ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (type) {
-            document.addEventListener(type, function (e) { e.preventDefault(); }, { passive: false });
-        });
-    </script>
     <title>OpenSight - Party Game Engine</title>
     
-    <link rel="manifest" href="manifest.json?v=20261006-icons3">
+    <link rel="manifest" href="manifest.json?v=20261212-android-pwa1">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="OpenSight">
@@ -38,7 +31,7 @@
     <link rel="stylesheet" href="gambling.css?v=20261201-animations1">
     <link rel="stylesheet" href="phone.css?v=20261212-phone-scaled1">
     <link rel="stylesheet" href="openbox.css?v=20261202-social-timer-layout3">
-    <link rel="stylesheet" href="design-system.css?v=20261211-notebook-green-fit3">
+    <link rel="stylesheet" href="design-system.css?v=20261212-android-controls1">
     <link rel="stylesheet" href="animations.css?v=notebook-camera-motion2">
     <style id="lobby-dropdown-inline">
         /* Lobby dropdowns: hides the native <select> (it opens the phone's own picker)

@@ -1,10 +1,13 @@
 {
-  "short_name": "Insight",
-  "name": "Insight - Party Game",
-  "start_url": ".",
+  "id": "./",
+  "short_name": "OpenSight",
+  "name": "OpenSight - Party Game",
+  "description": "A multiplayer party game for rooms of friends.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "theme_color": "#f4eedc",
-  "background_color": "#d8cfb8",
+  "theme_color": "#f7f2e7",
+  "background_color": "#f7f2e7",
   "orientation": "portrait",
   "icons": [
     {
