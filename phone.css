@@ -139,12 +139,12 @@
 .phone-status-bar {
     z-index: 1;
     display: flex;
-    flex: 0 0 38px;
+    flex: 0 0 34px;
     align-items: center;
     justify-content: space-between;
-    padding: 3px 10px 0 11px;
+    padding: 2px 8px 0 9px;
     color: var(--phone-text);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
 }
 
@@ -157,22 +157,22 @@
 
 .phone-close {
     display: grid;
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
     place-items: center;
     border: 0;
     border-radius: 50%;
     background: var(--phone-raised);
     color: var(--phone-text);
-    font-size: 22px;
+    font-size: 19px;
     line-height: 1;
     cursor: pointer;
 }
 
 .phone-settings-launch {
     display: grid;
-    width: 36px;
-    height: 36px;
+    width: 31px;
+    height: 31px;
     flex: 0 0 auto;
     place-items: center;
     padding: 0;
@@ -184,8 +184,8 @@
 }
 
 .phone-settings-launch svg {
-    width: 19px;
-    height: 19px;
+    width: 17px;
+    height: 17px;
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;
@@ -206,7 +206,7 @@
 }
 
 .phone-control-view {
-    padding: 0 11px 8px;
+    padding: 0 9px 6px;
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--phone-bg);
@@ -313,8 +313,8 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 5px;
-    margin: 1px 2px 7px;
-    font-size: clamp(17px, 5vw, 21px);
+    margin: 1px 2px 6px;
+    font-size: clamp(15px, 4.5vw, 18px);
     font-weight: 700;
 }
 
@@ -345,20 +345,20 @@
     display: grid;
     flex: 0 0 auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
 }
 
 .phone-control {
     display: flex;
     min-width: 0;
-    height: clamp(54px, 8dvh, 62px);
+    height: clamp(44px, 6.5dvh, 52px);
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 4px 2px;
+    gap: 2px;
+    padding: 3px 2px;
     border: 1px solid var(--phone-border);
-    border-radius: 14px;
+    border-radius: 12px;
     background: var(--phone-surface);
     color: var(--phone-text);
     cursor: pointer;
@@ -377,16 +377,16 @@
 
 .phone-control-icon {
     display: grid;
-    width: 24px;
-    height: 24px;
+    width: 21px;
+    height: 21px;
     flex: 0 0 auto;
     place-items: center;
 }
 
 .phone-control-icon svg {
     display: block;
-    width: 22px;
-    height: 22px;
+    width: 19px;
+    height: 19px;
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;
@@ -407,7 +407,7 @@
 .phone-control > small {
     max-width: 100%;
     overflow: hidden;
-    font-size: clamp(8px, 2.5vw, 10px);
+    font-size: clamp(7px, 2.2vw, 9px);
     line-height: 1.1;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -417,25 +417,25 @@
     display: grid;
     flex: 0 0 auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin-top: 8px;
+    gap: 6px;
+    margin-top: 6px;
 }
 
 .phone-control-secondary {
-    height: 38px;
+    height: 33px;
     flex-direction: row;
-    gap: 8px;
-    padding: 4px 10px;
-    border-radius: 12px;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 10px;
 }
 
 .phone-control-secondary > span {
-    font-size: 17px;
+    font-size: 15px;
     line-height: 1;
 }
 
 .phone-control-secondary > small {
-    font-size: 10px;
+    font-size: 9px;
 }
 
 .phone-selfie-view {
@@ -480,26 +480,26 @@
     display: grid;
     flex: 0 0 auto;
     grid-template-columns: minmax(0, 1fr);
-    gap: 7px;
-    margin-top: 10px;
+    gap: 5px;
+    margin-top: 7px;
 }
 
 .phone-slider-row {
     display: grid;
-    min-height: 40px;
-    grid-template-columns: 20px minmax(0, 1fr) 72px;
+    min-height: 34px;
+    grid-template-columns: 18px minmax(0, 1fr) 62px;
     align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border-radius: 13px;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 11px;
     background: var(--phone-surface);
     color: var(--phone-text);
-    font-size: 14px;
+    font-size: 12px;
 }
 
 .phone-slider-row input {
     width: 100%;
-    height: 20px;
+    height: 18px;
     margin: 0;
     accent-color: var(--phone-accent);
     cursor: pointer;
@@ -509,23 +509,23 @@
     grid-column: 3;
     grid-row: 1;
     color: var(--phone-muted);
-    font-size: 10px;
+    font-size: 9px;
     text-align: right;
 }
 
 .phone-info-button {
     display: grid;
     flex: 0 0 auto;
-    grid-template-columns: 36px minmax(0, 1fr) 14px;
+    grid-template-columns: 30px minmax(0, 1fr) 12px;
     grid-template-rows: auto auto;
     align-content: center;
     align-items: center;
-    gap: 3px 9px;
-    min-height: 56px;
-    margin-top: 10px;
-    padding: 8px 11px;
+    gap: 3px 7px;
+    min-height: 48px;
+    margin-top: 7px;
+    padding: 7px 9px;
     border: 1px solid var(--phone-border);
-    border-radius: 14px;
+    border-radius: 12px;
     background: var(--phone-surface);
     color: var(--phone-text);
     text-align: left;
@@ -535,19 +535,19 @@
 .phone-info-mark {
     display: grid;
     grid-row: 1 / 3;
-    width: 32px;
-    height: 32px;
+    width: 27px;
+    height: 27px;
     place-items: center;
     border-radius: 50%;
     background: linear-gradient(135deg, #5473e2, #bb69d5 58%, #e4a95c);
     color: #fff;
-    font-size: 19px;
+    font-size: 16px;
 }
 
 .phone-info-button > span:nth-child(2) {
     grid-column: 2;
     grid-row: 1;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
 }
 
@@ -555,14 +555,14 @@
     grid-column: 2;
     grid-row: 2;
     color: var(--phone-muted);
-    font-size: 9px;
+    font-size: 8px;
 }
 
 .phone-info-chevron {
     grid-column: 3;
     grid-row: 1 / 3;
     color: var(--phone-muted);
-    font-size: 24px;
+    font-size: 21px;
     line-height: 1;
 }
 
@@ -2446,10 +2446,10 @@ body.notebook-game-scene {
 }
 
 .phone-device {
-    width: min(90vw, 350px, calc((100dvh - 32px) * .475));
+    width: min(78vw, 300px, calc((100dvh - 96px) * .475));
     height: auto;
     aspect-ratio: 0.475;
-    max-height: calc(100dvh - 32px);
+    max-height: calc(100% - 48px);
     flex: 0 0 auto;
     display: block;
     padding: 0;
@@ -3434,10 +3434,10 @@ body.notebook-game-scene {
     .phone-slot-view .phone-slot-skip { min-height: 30px; }
 
     .phone-device {
-        width: min(90vw, 350px, calc((100dvh - 32px) * .475));
+        width: min(78vw, 300px, calc((100dvh - 96px) * .475));
         height: auto;
         aspect-ratio: 0.475;
-        max-height: calc(100dvh - 32px);
+        max-height: calc(100% - 48px);
     }
 
     .phone-control {

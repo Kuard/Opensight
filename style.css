@@ -61,10 +61,9 @@ textarea,
     transform: translate(-50%, -50%);
     --app-edge: clamp(5px, 1.4vh, 12px);
     --app-edge: clamp(5px, 1.4dvh, 12px);
-    padding:
-        0
+    padding: calc(var(--app-edge) + env(safe-area-inset-top))
         calc(clamp(8px, 3vw, 16px) + env(safe-area-inset-right))
-        0
+        calc(var(--app-edge) + env(safe-area-inset-bottom))
         calc(clamp(8px, 3vw, 16px) + env(safe-area-inset-left));
     display: flex;
     flex-direction: column;
