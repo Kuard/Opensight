@@ -17,11 +17,11 @@ function preferAmbientAudioSession() {
 preferAmbientAudioSession();
 
 const SOUND_EFFECTS = {
-    glassBreak: { source: 'sounds/glass%20break.mp3', gain: 1, startTime: 1.15, duration: 0.9 },
-    glassCrack: { source: 'sounds/glass%20crack.mp3', gain: 0.7, useBuffer: true },
-    pageFlip: { source: 'sounds/page%20flip.mp3', gain: 1, startTime: 0.12 },
-    phoneVibration: { source: 'sounds/phone%20vibration.mp3', gain: 0.2, duration: 0.45 },
-    photo: { source: 'sounds/photo.mp3', gain: 1, startTime: 0.02, duration: 0.88 }
+    glassBreak: { source: 'sounds/glass%20break.mp3?v=20261214-glass2', gain: 1 },
+    glassCrack: { source: 'sounds/glass%20crack.mp3?v=20261214-glass-crack2', gain: 0.7, useBuffer: true },
+    pageFlip: { source: 'sounds/page%20flip.mp3?v=20261214-pageflip2', gain: 1, startTime: 0.12 },
+    phoneVibration: { source: 'sounds/phone%20vibration.mp3?v=20261214-vibration2', gain: 0.2, duration: 0.45 },
+    photo: { source: 'sounds/photo.mp3?v=20261214-photo2', gain: 1, startTime: 0.02, duration: 0.88 }
 };
 
 const Sound = {
@@ -299,5 +299,7 @@ const Sound = {
 };
 
 window.Sound = Sound;
+Sound.preloadEffect('glassBreak');
+Sound.preloadEffect('glassCrack');
 Sound.preloadEffect('pageFlip');
 Sound.preloadEffect('photo');

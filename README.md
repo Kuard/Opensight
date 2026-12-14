@@ -2,7 +2,7 @@
 
 OpenSight is a browser-based party game with Classic, Spotlight, Casino, Openbox, and
 Confessions modes. Spotlight offers Coin Toss and Reputation types; Casino
-includes a separate Blackjack activity. It uses PeerJS data connections for
+includes separate Blackjack and Roulette activities. It uses PeerJS data connections for
 peer-to-peer rooms and loads question pools from local JSON files.
 
 Player text supports Unicode and emoji. The UI uses emoji sparingly and includes
@@ -40,6 +40,9 @@ in the phone settings to check the current device.
 - `blackjack.js` owns the host-authoritative lobby Blackjack side game; private
   hands go only to their owners until the hand ends.
 - `blackjack.css` owns the dedicated Blackjack screen and table layout.
+- `roulette.js` owns the host-authoritative Casino Roulette game; bets and
+  personal results are sent privately to each player.
+- `roulette.css` owns the dedicated Roulette screen and betting table layout.
 - `game.js` owns Classic Mode state, rounds, scoring, game-level messages, and
   notebook page turns that reveal the lobby and gameplay screens.
 - `animations.js` and `animations.css` own shared animation playback, CSS
@@ -114,6 +117,17 @@ the hand. The screen's information button displays the complete rules.
 Blackjack is a waiting-room activity and does not affect the
 main game's score. The test bot is Blackjack-only and is not added to the main
 game roster.
+Casino Roulette is selected from the Casino lobby and uses a shared European
+single-zero wheel with private bets and results. The host opens the table, every
+participant locks their bets, and only then can the host spin. Players start
+with 1,000 virtual credits; while bets are open, the phone lets players call
+three repayable lenders or Admin at any balance, with Admin giving a free
+reward after a three-second wall ad. Each contact can be called once per round.
+The lobby's optional five-round deadline setting makes repayable loans due five
+Roulette rounds after they are taken; overdue debt is paid from available
+credits and new advances cover overdue loans first. With the setting off, loans
+have no fixed deadline and are repaid from future winnings. Credits and loans
+have no real-money value.
 The game's regular test bots automatically spin, use any bonus spin, and only
 begin writing after their spin sequence resolves.
 

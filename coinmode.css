@@ -53,8 +53,8 @@
 .matrix-pill .pill-sub { margin-top: 4px; color: var(--ink-soft); font-size: 15px; }
 
 .coin-stage {
-    perspective: 600px;
-    perspective-origin: 50% 45%;
+    perspective: 850px;
+    perspective-origin: 50% 50%;
     display: flex;
     flex: 0 0 180px;
     justify-content: center;
@@ -76,7 +76,7 @@
     border-radius: 50%;
     transform: rotateX(24deg) rotateY(0deg);
     transform-style: preserve-3d;
-    transition: transform 4.8s cubic-bezier(.16, .7, .18, 1);
+    transition: transform 4.8s cubic-bezier(.2, .72, .24, 1);
     will-change: transform;
     cursor: pointer;
     box-shadow: 0 16px 18px rgba(20, 13, 4, .5);
@@ -94,15 +94,16 @@
     --coin-rim-radius: 63px;
     top: 50%;
     left: 50%;
-    width: 11px;
-    height: 20px;
-    margin: -10px 0 0 -5.5px;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
     border-top: 1px solid #ead8b4;
     border-bottom: 1px solid #56391f;
     background:
         repeating-linear-gradient(90deg, rgba(75, 51, 28, .34) 0 1px, rgba(240, 218, 180, .32) 1px 2px),
         linear-gradient(180deg, #ead3a5 0%, #9d7548 48%, #d7b982 100%);
     box-shadow: 0 1px 2px rgba(24, 14, 2, .5);
+    backface-visibility: hidden;
 }
 
 .coin-matrix-header {
@@ -168,9 +169,9 @@
     transform: translateX(-50%);
 }
 
-.coin-front { transform: translateZ(10px); color: #7d2732; }
+.coin-front { transform: translateZ(5px); color: #7d2732; }
 .coin-back {
-    transform: rotateY(180deg) translateZ(10px);
+    transform: rotateY(180deg) translateZ(5px);
     color: #14515c;
 }
 

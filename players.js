@@ -23,7 +23,7 @@
 const LOBBY_MODE_DESCRIPTIONS = {
     classic: 'Answer a prompt, reveal the cards, and let the subject pick a favorite.',
     coin: 'Choose Coin Toss to risk a reveal on the flip, or Reputation to privately vote for who best fits each question.',
-    casino: 'Play solo phone slots or join the shared Blackjack table.',
+    casino: 'Play solo phone slots or join the shared Blackjack or Roulette table.',
     openbox: 'Write plausible answers or a True/False prompt, then make private predictions.',
     confessions: 'Answer the same question about another player anonymously; other players guess the writer and subject.'
 };
@@ -56,7 +56,8 @@ const LOBBY_CATEGORY_DESCRIPTIONS = {
     },
     casino: {
         slots: 'Solo phone slots: spin for a chance at matching-symbol payouts.',
-        blackjack: 'Shared-table Blackjack: hit or stand, aiming for 21 without going over.'
+        blackjack: 'Shared-table Blackjack: hit or stand, aiming for 21 without going over.',
+        roulette: 'Shared European roulette: place private bets, watch the wheel, and win virtual credits.'
     },
     confessions: {
         classic: 'Friendly questions about another player\'s strengths, traits, and memorable details.',
@@ -230,7 +231,7 @@ function updateLobbySummary() {
             ? Object.fromEntries(CoinMode.getReputationCategories()
                 .map(category => [category, getSocialCategoryLabel(category)]))
             : { Party: 'Party', Spicy: 'Spicy', Deep: 'Deep' },
-        casino: { slots: 'Slot Machine', blackjack: 'Blackjack' },
+        casino: { slots: 'Slot Machine', blackjack: 'Blackjack', roulette: 'Roulette' },
         openbox: { classic: 'Classic', spicy: 'Spicy', deep: 'Deep', nsfw: 'NSFW (18+)' }
     };
     const modeNames = {
@@ -260,7 +261,7 @@ function updateLobbySummary() {
         const rounds = maxRounds === 'unlimited' ? 'Unlimited' : `${maxRounds || 10}`;
         metaLabel.innerText = `${count} / 10 players${room.gameMode === 'casino' ? ' · Casino' : ` · ${rounds} rounds`}`;
         const minimumPlayers = room.gameMode === 'casino'
-            ? room.casinoCategory === 'slots' ? 1 : 2
+            ? ['slots', 'roulette'].includes(room.casinoCategory) ? 1 : 2
             : room.gameMode === 'openbox' ||
                 (room.gameMode === 'coin' && room.coinModeConfig.type === 'reputation')
                 ? 2
@@ -278,6 +279,8 @@ function refreshLobbySettingsControls() {
     const categorySelect = $('lobbyCategorySelect');
     const writeTime = $('classicWriteSeconds');
     const voteTime = $('classicVoteSeconds');
+    const rouletteRepaymentControls = $('rouletteRepaymentControls');
+    const rouletteRepaymentToggle = $('rouletteRepaymentToggle');
     if (modeSelect) {
         modeSelect.value = room.gameMode || 'classic';
         LobbyDropdowns.refresh(modeSelect);
@@ -293,7 +296,7 @@ function refreshLobbySettingsControls() {
                 ? CoinMode.getReputationCategories()
                     .map(category => [category, getSocialCategoryLabel(category)])
                 : [['Party', 'Party'], ['Spicy', 'Spicy'], ['Deep', 'Deep']],
-            casino: [['slots', 'Slot Machine'], ['blackjack', 'Blackjack']],
+            casino: [['slots', 'Slot Machine'], ['blackjack', 'Blackjack'], ['roulette', 'Roulette']],
             openbox: [['classic', 'Classic'], ['spicy', 'Spicy'], ['deep', 'Deep'], ['nsfw', 'NSFW (18+)']]
         };
         const selected = room.gameMode === 'coin'
@@ -313,6 +316,14 @@ function refreshLobbySettingsControls() {
         });
         categorySelect.value = options.some(([value]) => value === selected) ? selected : options[0][0];
         LobbyDropdowns.refresh(categorySelect);
+    }
+    if (rouletteRepaymentControls) {
+        rouletteRepaymentControls.hidden = room.gameMode !== 'casino' ||
+            room.casinoCategory !== 'roulette';
+    }
+    if (rouletteRepaymentToggle) {
+        rouletteRepaymentToggle.checked = room.rouletteRepaymentEnabled === true;
+        rouletteRepaymentToggle.disabled = net.role !== 'host' || room.phase !== 'lobby';
     }
     if (typeof Openbox !== 'undefined') Openbox.refreshLobbyControls();
     if (typeof CoinMode !== 'undefined') CoinMode.refreshLobbyControls();
@@ -355,7 +366,7 @@ function updateLobbyUI() {
 
     const count  = room.players.length;
     const minimumPlayers = room.gameMode === 'casino'
-        ? room.casinoCategory === 'slots' ? 1 : 2
+        ? ['slots', 'roulette'].includes(room.casinoCategory) ? 1 : 2
         : room.gameMode === 'openbox' ||
             (room.gameMode === 'coin' && room.coinModeConfig.type === 'reputation')
             ? 2
@@ -372,7 +383,10 @@ function updateLobbyUI() {
         startBtn.disabled = count < minimumPlayers;
         startBtn.innerText = count < minimumPlayers
             ? `Need ${needed} more player${needed > 1 ? 's' : ''}...`
-            : room.gameMode === 'casino' ? `Open ${room.casinoCategory === 'blackjack' ? 'Blackjack' : 'Slots'}`
+            : room.gameMode === 'casino' ? `Open ${
+                room.casinoCategory === 'blackjack' ? 'Blackjack'
+                    : room.casinoCategory === 'roulette' ? 'Roulette' : 'Slots'
+            }`
                 : 'Start Game';
     }
     const botButton = $('botAddBtn');
@@ -395,10 +409,11 @@ function updateLobbyUI() {
 // and re-broadcasts/re-renders, matching the original behavior exactly.
 function kickPlayer(name) {
     disconnectPlayerConnection(name);
+    if (typeof Roulette !== 'undefined') Roulette.onPlayerLeft(name);
     room.players = room.players.filter(p => p !== name);
     if (typeof Openbox !== 'undefined') Openbox.onPlayerLeft(name);
     if (typeof Blackjack !== 'undefined') Blackjack.onPlayerLeft(name);
-    broadcastToAll({ type: 'SYNC_LOBBY', players: room.players, category: room.currentCategory, gameMode: room.gameMode, coinCategory: room.coinCategory, coinModeConfig: room.coinModeConfig, casinoCategory: room.casinoCategory, gamblingEnabled: room.gamblingEnabled, playedQuestions: room.playedQuestions, openboxConfig: room.openboxConfig, timeLimit: room.timeLimit, voteTimeLimit: room.voteTimeLimit });
+    broadcastToAll({ type: 'SYNC_LOBBY', players: room.players, category: room.currentCategory, gameMode: room.gameMode, coinCategory: room.coinCategory, coinModeConfig: room.coinModeConfig, casinoCategory: room.casinoCategory, rouletteRepaymentEnabled: room.rouletteRepaymentEnabled, gamblingEnabled: room.gamblingEnabled, playedQuestions: room.playedQuestions, openboxConfig: room.openboxConfig, timeLimit: room.timeLimit, voteTimeLimit: room.voteTimeLimit });
     updateLobbyUI();
     Vibrate.click();
 }
@@ -419,7 +434,7 @@ function addTestBots() {
         if (typeof showToast === 'function') showToast('The room is full; remove a player before adding bots.');
         return;
     }
-    broadcastToAll({ type: 'SYNC_LOBBY', players: room.players, category: room.currentCategory, gameMode: room.gameMode, coinCategory: room.coinCategory, coinModeConfig: room.coinModeConfig, casinoCategory: room.casinoCategory, gamblingEnabled: room.gamblingEnabled, playedQuestions: room.playedQuestions, openboxConfig: room.openboxConfig, timeLimit: room.timeLimit, voteTimeLimit: room.voteTimeLimit });
+    broadcastToAll({ type: 'SYNC_LOBBY', players: room.players, category: room.currentCategory, gameMode: room.gameMode, coinCategory: room.coinCategory, coinModeConfig: room.coinModeConfig, casinoCategory: room.casinoCategory, rouletteRepaymentEnabled: room.rouletteRepaymentEnabled, gamblingEnabled: room.gamblingEnabled, playedQuestions: room.playedQuestions, openboxConfig: room.openboxConfig, timeLimit: room.timeLimit, voteTimeLimit: room.voteTimeLimit });
     updateLobbyUI();
     Sound.play(500, 'sine', 0.1);
     Vibrate.tap();

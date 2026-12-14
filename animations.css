@@ -162,11 +162,7 @@
 @keyframes notebookCameraZoomIn {
     0% {
         opacity: 0;
-        transform: perspective(1400px) translate3d(0, 7vh, 0) scale(.72) rotateX(3deg);
-    }
-    68% {
-        opacity: 1;
-        transform: perspective(1400px) translate3d(0, -4px, 0) scale(1.025) rotateX(-.35deg);
+        transform: perspective(1400px) translate3d(0, 7vh, 0) scale(.62) rotateX(3deg);
     }
     100% {
         opacity: 1;

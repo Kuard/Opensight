@@ -11,6 +11,7 @@ const Phone = {
     subjectActive: false,
     eventTimer: null,
     notificationTimer: null,
+    notificationPeekTimer: null,
     shutdownTimer: null,
     freezeTimer: null,
     selfieTimer: null,
@@ -20,6 +21,12 @@ const Phone = {
     coinView: null,
     confessionView: null,
     slotView: null,
+    rouletteLoansView: null,
+    rouletteSelectedLender: '',
+    rouletteCall: null,
+    roulettePhoneTab: 'contacts',
+    rouletteCallHistory: [],
+    activeRouletteCallRecord: null,
     stage: null,
     activeApp: null,
     slotMode: null,
@@ -32,6 +39,9 @@ const Phone = {
     infoHistory: [],
     doNotDisturb: false,
     airplaneMode: false,
+    wifiEnabled: true,
+    bluetoothEnabled: false,
+    wirelessBeforeAirplane: null,
 
     init() {
         this.stage = document.getElementById('subjectPhoneStage');
@@ -41,6 +51,11 @@ const Phone = {
         this.coinView = document.getElementById('phoneCoinView');
         this.confessionView = document.getElementById('phoneConfessionView');
         this.slotView = document.getElementById('phoneSlotView');
+        this.rouletteLoansView = document.getElementById('phoneRouletteLoansView');
+        const rouletteSearch = document.getElementById('phoneRouletteSearchInput');
+        if (rouletteSearch) {
+            rouletteSearch.addEventListener('input', () => this.renderRouletteLoans());
+        }
 
         const app = document.querySelector('.app-container');
         if (app && this.stage && this.stage.parentElement !== app) {
@@ -75,6 +90,8 @@ const Phone = {
 
         this.renderCracks();
         this.updateClock();
+        this.updateConnectivityVisuals();
+        this.refreshScreenControls();
         window.setInterval(() => this.updateClock(), 30000);
     },
 
@@ -145,7 +162,8 @@ const Phone = {
             settings: this.settingsView,
             coin: this.coinView,
             confessions: this.confessionView,
-            slots: this.slotView
+            slots: this.slotView,
+            'roulette-loans': this.rouletteLoansView
         };
         Object.entries(views).forEach(([name, element]) => {
             if (element) element.hidden = name !== view;
@@ -264,6 +282,304 @@ const Phone = {
 
     openCasinoSlot() {
         this.openSlot('casino');
+    },
+
+    openRouletteLoans() {
+        if (!this.available || !window.Roulette) return;
+        this.activeApp = 'roulette-loans';
+        this.returnApp = null;
+        this.homeReturnApp = null;
+        if (!this.rouletteCall || ['ended', 'failed', 'cancelled'].includes(this.rouletteCall.status)) {
+            this.rouletteCall = null;
+            this.roulettePhoneTab = 'contacts';
+            this.rouletteSelectedLender = '';
+            const search = document.getElementById('phoneRouletteSearchInput');
+            if (search) {
+                search.value = '';
+                search.hidden = true;
+            }
+        }
+        this.renderRouletteLoans();
+        this.open();
+    },
+
+    renderRouletteLoans() {
+        const roulette = window.Roulette;
+        const contacts = document.getElementById('phoneRouletteContacts');
+        const details = document.getElementById('phoneRouletteLoanDetails');
+        const callPanel = document.getElementById('phoneRouletteCallPanel');
+        const home = document.getElementById('phoneRouletteHome');
+        const contactsPane = document.getElementById('phoneRouletteContactsPane');
+        const recentsPane = document.getElementById('phoneRouletteRecentsPane');
+        const ledgerPane = document.getElementById('phoneRouletteLedgerPane');
+        const list = document.getElementById('phoneRouletteLoanList');
+        const recentList = document.getElementById('phoneRouletteRecentList');
+        if (!roulette || !contacts || !details || !callPanel || !home ||
+            !contactsPane || !recentsPane || !ledgerPane || !list || !recentList) return;
+
+        const inCall = !!this.rouletteCall;
+        home.hidden = inCall;
+        callPanel.hidden = !inCall;
+        document.getElementById('phoneRouletteWallet').textContent =
+            `Wallet: ${roulette.myState.balance.toLocaleString()} credits`;
+
+        const panes = {
+            contacts: contactsPane,
+            recents: recentsPane,
+            loans: ledgerPane
+        };
+        Object.entries(panes).forEach(([tab, pane]) => {
+            pane.hidden = inCall || tab !== this.roulettePhoneTab;
+        });
+        document.querySelectorAll('[data-roulette-phone-tab]').forEach(button => {
+            const selected = button.dataset.roulettePhoneTab === this.roulettePhoneTab;
+            button.classList.toggle('is-selected', selected);
+            if (selected) button.setAttribute('aria-current', 'page');
+            else button.removeAttribute('aria-current');
+        });
+        const selectedLender = roulette.LOANS[this.rouletteSelectedLender];
+        document.getElementById('phoneRoulettePageTitle').textContent =
+            this.roulettePhoneTab === 'contacts' && selectedLender ? selectedLender.label
+                : this.roulettePhoneTab === 'recents' ? 'Recents'
+                : this.roulettePhoneTab === 'loans' ? 'Loans' : 'Contacts';
+        const searchButton = document.querySelector('.phone-roulette-search');
+        const searchInput = document.getElementById('phoneRouletteSearchInput');
+        if (searchButton) {
+            searchButton.hidden = this.roulettePhoneTab !== 'contacts' || !!selectedLender;
+        }
+        if (this.roulettePhoneTab !== 'contacts' && searchInput) {
+            searchInput.hidden = true;
+            searchInput.value = '';
+        } else if (selectedLender) {
+            searchInput.hidden = true;
+        }
+
+        const query = searchInput.value.trim().toLocaleLowerCase('en-US');
+        let visibleContacts = 0;
+        contacts.replaceChildren();
+        Object.entries(roulette.LOANS).forEach(([key, lender]) => {
+            const searchableText = `${lender.label} ${lender.benefit} ${lender.amount} ${lender.repayment}`.toLocaleLowerCase('en-US');
+            if (query && !searchableText.includes(query)) return;
+            visibleContacts += 1;
+            const called = roulette.myState.loanedLenders.includes(key);
+            const row = document.createElement('article');
+            row.className = `phone-roulette-contact${this.rouletteSelectedLender === key ? ' is-selected' : ''}`;
+            const select = document.createElement('button');
+            select.type = 'button';
+            select.className = 'phone-roulette-contact-select';
+            select.setAttribute('aria-pressed', String(this.rouletteSelectedLender === key));
+            const avatar = document.createElement('span');
+            avatar.className = `phone-roulette-contact-avatar is-${key}`;
+            avatar.textContent = lender.label.split(/\s+/).map(part => part[0]).join('').slice(0, 2);
+            const info = document.createElement('span');
+            info.className = 'phone-roulette-contact-info';
+            const name = document.createElement('strong');
+            name.textContent = lender.label;
+            const summary = document.createElement('small');
+            summary.textContent = lender.noRepayment
+                ? `${lender.amount.toLocaleString()} free credits · no repayment${called ? ' · Called this round' : ''}`
+                : `${lender.amount.toLocaleString()} credit advance · repay ${lender.repayment.toLocaleString()}${called ? ' · Called this round' : ''}`;
+            info.append(name, summary);
+            select.append(avatar, info);
+            select.addEventListener('click', () => this.selectRouletteLender(key));
+            const callButton = document.createElement('button');
+            callButton.type = 'button';
+            callButton.className = 'phone-roulette-contact-call';
+            callButton.disabled = called || !roulette.canBorrow();
+            callButton.setAttribute('aria-label', `Call ${lender.label}`);
+            callButton.title = called ? 'Already called this round' : `Call ${lender.label}`;
+            callButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 2.7a2 2 0 0 1-.6 1.9L7.7 9.6a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.9-.6l2.7.5a2 2 0 0 1 1.7 2.7z"></path></svg>';
+            callButton.addEventListener('click', () => this.callRouletteLenderFor(key));
+            row.append(select, callButton);
+            contacts.appendChild(row);
+        });
+        document.getElementById('phoneRouletteContactCount').textContent =
+            `${visibleContacts} ${visibleContacts === 1 ? 'contact' : 'contacts'}`;
+        const selectedMatchesQuery = !!selectedLender &&
+            (!query || `${selectedLender.label} ${selectedLender.benefit} ${selectedLender.amount} ${selectedLender.repayment}`
+                .toLocaleLowerCase('en-US').includes(query));
+        const showContactDetails = this.roulettePhoneTab === 'contacts' && selectedMatchesQuery;
+        contacts.hidden = showContactDetails;
+        document.getElementById('phoneRouletteLendersHeading').hidden = showContactDetails;
+        document.getElementById('phoneRouletteNoContacts').hidden =
+            visibleContacts > 0 || showContactDetails;
+
+        if (this.rouletteSelectedLender && roulette.LOANS[this.rouletteSelectedLender]) {
+            const lender = roulette.LOANS[this.rouletteSelectedLender];
+            const called = roulette.myState.loanedLenders.includes(this.rouletteSelectedLender);
+            document.getElementById('phoneRouletteLenderName').textContent = lender.label;
+            document.getElementById('phoneRouletteLenderBenefit').textContent = lender.benefit;
+            document.getElementById('phoneRouletteLoanTerms').textContent =
+                lender.noRepayment
+                    ? `Watch the sponsored wall ad to receive ${lender.amount.toLocaleString()} free credits. No repayment required.`
+                    : room.rouletteRepaymentEnabled
+                    ? `Repay ${lender.repayment.toLocaleString()} credits by Roulette round ${roulette.state.round + 5}. If you miss it, another lender can help cover the overdue balance.`
+                    : `Repay ${lender.repayment.toLocaleString()} credits from future winnings. There is no fixed deadline.`;
+            const callButton = document.getElementById('phoneRouletteCallButton');
+            callButton.disabled = called || !roulette.canBorrow();
+            callButton.setAttribute('aria-label', lender.noRepayment ? 'Call Admin for a free bonus' : `Call ${lender.label}`);
+            callButton.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 2.7a2 2 0 0 1-.6 1.9L7.7 9.6a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.9-.6l2.7.5a2 2 0 0 1 1.7 2.7z"></path></svg>${called ? 'Already called' : lender.noRepayment ? 'Watch ad for bonus' : 'Call lender'}`;
+        }
+        details.hidden = !showContactDetails;
+
+        list.replaceChildren();
+        if (roulette.myState.loans.length === 0) {
+            document.getElementById('phoneRouletteNoLoans').hidden = false;
+        } else {
+            document.getElementById('phoneRouletteNoLoans').hidden = true;
+            roulette.myState.loans.forEach(loan => {
+                const item = document.createElement('li');
+                const lender = roulette.LOANS[loan.lender];
+                const due = loan.dueRound === null
+                    ? 'No fixed due date'
+                    : loan.overdue ? `Overdue since round ${loan.dueRound}` : `Due by round ${loan.dueRound}`;
+                item.textContent = `${lender ? lender.label : 'Lender'} · ${loan.remaining.toLocaleString()} credits · ${due}`;
+                list.appendChild(item);
+            });
+        }
+
+        recentList.replaceChildren();
+        document.getElementById('phoneRouletteNoRecent').hidden = this.rouletteCallHistory.length > 0;
+        this.rouletteCallHistory.forEach(record => {
+            const row = document.createElement('article');
+            row.className = 'phone-roulette-history-row';
+            const avatar = document.createElement('span');
+            const lender = roulette.LOANS[record.lender];
+            avatar.className = `phone-roulette-contact-avatar is-${record.lender}`;
+            avatar.textContent = lender ? lender.label.split(/\s+/).map(part => part[0]).join('').slice(0, 2) : '?';
+            const info = document.createElement('span');
+            info.className = 'phone-roulette-contact-info';
+            const name = document.createElement('strong');
+            name.textContent = lender ? lender.label : 'Unknown lender';
+            const summary = document.createElement('small');
+            const callState = ['ended', 'cancelled'].includes(record.status) ? 'Outgoing call'
+                : record.status === 'failed' ? 'Call not completed' : 'Calling';
+            summary.textContent = `${callState} · ${new Date(record.timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+            info.append(name, summary);
+            row.append(avatar, info);
+            recentList.appendChild(row);
+        });
+
+        if (inCall) {
+            const lender = roulette.LOANS[this.rouletteCall.lender];
+            const wallAdActive = this.rouletteCall.status === 'wall-ad';
+            document.getElementById('phoneRouletteCallContent').hidden = wallAdActive;
+            document.getElementById('phoneRouletteWallAd').hidden = !wallAdActive;
+            document.getElementById('phoneRouletteCallName').textContent = lender ? lender.label : 'Unknown lender';
+            document.getElementById('phoneRouletteCallStatus').textContent = this.rouletteCall.message || 'Calling…';
+            const ended = ['ended', 'failed', 'cancelled'].includes(this.rouletteCall.status);
+            document.getElementById('phoneRouletteCallKicker').textContent =
+                ended ? 'Call finished' : this.rouletteCall.status === 'answered' ? 'Connected' : 'Outgoing call';
+            document.getElementById('phoneRouletteCallEnded').hidden = !ended;
+            document.getElementById('phoneRouletteHangup').hidden = ended || wallAdActive;
+            document.getElementById('phoneRouletteCallAvatar').textContent = lender
+                ? lender.label.split(/\s+/).map(part => part[0]).join('').slice(0, 2)
+                : '?';
+            document.getElementById('phoneRouletteCallAvatar').classList.toggle(
+                'is-friend', this.rouletteCall.lender === 'friend'
+            );
+            document.getElementById('phoneRouletteCallAvatar').classList.toggle(
+                'is-mafia', this.rouletteCall.lender === 'mafia'
+            );
+            document.getElementById('phoneRouletteCallAvatar').classList.toggle(
+                'is-ringing', this.rouletteCall.status === 'ringing' || this.rouletteCall.status === 'dialing'
+            );
+            document.getElementById('phoneRouletteCallReturn').hidden = !ended;
+        }
+    },
+
+    setRoulettePhoneTab(tab) {
+        if (!['recents', 'contacts', 'loans'].includes(tab)) return;
+        this.roulettePhoneTab = tab;
+        this.renderRouletteLoans();
+    },
+
+    toggleRouletteSearch() {
+        const search = document.getElementById('phoneRouletteSearchInput');
+        if (!search) return;
+        this.roulettePhoneTab = 'contacts';
+        search.hidden = !search.hidden;
+        if (search.hidden) {
+            search.value = '';
+            this.renderRouletteLoans();
+        } else {
+            search.focus();
+        }
+    },
+
+    selectRouletteLender(lender) {
+        if (!window.Roulette || !Object.prototype.hasOwnProperty.call(Roulette.LOANS, lender)) return;
+        this.rouletteSelectedLender = lender;
+        this.roulettePhoneTab = 'contacts';
+        this.renderRouletteLoans();
+    },
+
+    clearRouletteLender() {
+        this.rouletteSelectedLender = '';
+        const search = document.getElementById('phoneRouletteSearchInput');
+        if (search) {
+            search.value = '';
+            search.hidden = true;
+        }
+        this.renderRouletteLoans();
+    },
+
+    callRouletteLender() {
+        if (!this.rouletteSelectedLender || !window.Roulette) return;
+        Roulette.startLoanCall(this.rouletteSelectedLender);
+    },
+
+    callRouletteLenderFor(lender) {
+        this.selectRouletteLender(lender);
+        this.callRouletteLender();
+    },
+
+    updateRouletteCallHistory(call) {
+        let record = this.activeRouletteCallRecord;
+        if (!record || record.lender !== call.lender || call.status === 'dialing') {
+            record = {
+                lender: call.lender,
+                status: call.status,
+                timestamp: Date.now()
+            };
+            this.rouletteCallHistory.unshift(record);
+            this.rouletteCallHistory = this.rouletteCallHistory.slice(0, 20);
+            this.activeRouletteCallRecord = record;
+        }
+        record.status = call.status;
+        record.timestamp = Date.now();
+        if (['ended', 'failed', 'cancelled'].includes(call.status)) {
+            this.activeRouletteCallRecord = null;
+        }
+    },
+
+    showRouletteCallStatus(call) {
+        if (!call || !['dialing', 'ringing', 'answered', 'wall-ad', 'ended', 'failed', 'cancelled'].includes(call.status)) return;
+        const lender = Object.prototype.hasOwnProperty.call(Roulette.LOANS, call.lender)
+            ? call.lender
+            : this.rouletteSelectedLender;
+        const callStatus = { ...call, lender };
+        this.updateRouletteCallHistory(callStatus);
+        this.rouletteCall = {
+            ...callStatus
+        };
+        this.rouletteSelectedLender = this.rouletteCall.lender;
+        this.activeApp = 'roulette-loans';
+        this.open();
+        this.renderRouletteLoans();
+    },
+
+    endRouletteCall() {
+        if (!this.rouletteCall ||
+            !['dialing', 'ringing', 'answered'].includes(this.rouletteCall.status) ||
+            !window.Roulette) return;
+        Roulette.sendRequest({ type: 'ROULETTE_CANCEL_LOAN_CALL' });
+    },
+
+    returnFromRouletteCall() {
+        this.rouletteCall = null;
+        this.roulettePhoneTab = 'contacts';
+        this.renderRouletteLoans();
     },
 
     spinSlot() {
@@ -408,15 +724,77 @@ const Phone = {
 
         const screen = document.querySelector('.phone-screen');
         if (control === 'flashlight') screen.classList.toggle('is-flashlight', enabled);
+        if (control === 'wifi') {
+            this.wifiEnabled = enabled;
+            if (this.airplaneMode && this.wirelessBeforeAirplane) {
+                this.wirelessBeforeAirplane.wifi = enabled;
+            }
+        }
+        if (control === 'bluetooth') {
+            this.bluetoothEnabled = enabled;
+            if (this.airplaneMode && this.wirelessBeforeAirplane) {
+                this.wirelessBeforeAirplane.bluetooth = enabled;
+            }
+        }
+        if (control === 'airplane' && enabled) {
+            this.wirelessBeforeAirplane = {
+                wifi: this.wifiEnabled,
+                bluetooth: this.bluetoothEnabled
+            };
+            this.wifiEnabled = false;
+            this.bluetoothEnabled = false;
+            this.setControlState('wifi', false);
+            this.setControlState('bluetooth', false);
+        } else if (control === 'airplane' && this.wirelessBeforeAirplane) {
+            this.wifiEnabled = this.wirelessBeforeAirplane.wifi;
+            this.bluetoothEnabled = this.wirelessBeforeAirplane.bluetooth;
+            this.wirelessBeforeAirplane = null;
+            this.setControlState('wifi', this.wifiEnabled);
+            this.setControlState('bluetooth', this.bluetoothEnabled);
+        }
         if (control === 'airplane') {
             this.airplaneMode = enabled;
-            this.updateStatusIcons();
         }
         if (control === 'dnd') this.doNotDisturb = enabled;
         if (control === 'rotation') document.getElementById('phoneDevice').classList.toggle('is-rotation-locked', enabled);
+        if (control === 'wifi' || control === 'bluetooth' || control === 'airplane') {
+            this.updateConnectivityVisuals();
+        }
 
         this.notify(`${name} ${enabled ? 'on' : 'off'}.`, true);
         this.hapticFallback();
+    },
+
+    setControlState(control, enabled) {
+        const button = document.querySelector(`[data-phone-control="${control}"]`);
+        if (!button) return;
+        button.setAttribute('aria-pressed', String(enabled));
+        button.classList.toggle('is-on', enabled);
+    },
+
+    updateConnectivityVisuals() {
+        const device = document.getElementById('phoneDevice');
+        if (device) {
+            device.classList.toggle('is-wifi-on', this.wifiEnabled);
+            device.classList.toggle('is-bluetooth-on', this.bluetoothEnabled);
+            device.classList.toggle('is-airplane-mode', this.airplaneMode);
+        }
+        this.updateStatusIcons();
+    },
+
+    refreshScreenControls(screenId) {
+        const activeScreen = screenId || (document.querySelector('.screen.active') || {}).id;
+        const inBasicLobby = activeScreen === 'scrLobby';
+        const infoButton = document.querySelector('.phone-info-button');
+        const leaveButton = document.getElementById('phoneSettingsLeave');
+        if (infoButton) infoButton.hidden = !inBasicLobby;
+        if (leaveButton) leaveButton.hidden = !activeScreen ||
+            ['scrMenu', 'scrJoin', 'scrLobby'].includes(activeScreen);
+        if (!inBasicLobby && this.activeApp === 'info') {
+            this.activeApp = 'controls';
+            this.returnApp = null;
+            this.setView('controls');
+        }
     },
 
     showSelfie() {
@@ -442,7 +820,17 @@ const Phone = {
 
     updateStatusIcons() {
         const icons = document.getElementById('phoneStatusIcons');
-        if (icons) icons.textContent = this.airplaneMode ? '✈ ◉ ▰' : '▮▮▮ ◉ ▰';
+        if (!icons) return;
+        const visible = {
+            airplane: this.airplaneMode,
+            wifi: this.wifiEnabled,
+            bluetooth: this.bluetoothEnabled,
+            cellular: !this.airplaneMode,
+            battery: true
+        };
+        icons.querySelectorAll('[data-status-icon]').forEach(icon => {
+            icon.hidden = !visible[icon.dataset.statusIcon];
+        });
     },
 
     adjustSlider(slider, name) {
@@ -501,7 +889,7 @@ const Phone = {
             coin: coinModeType === 'reputation'
                 ? CoinMode.getReputationCategories()
                 : ['Party', 'Spicy', 'Deep'],
-            casino: ['slots', 'blackjack'],
+            casino: ['slots', 'blackjack', 'roulette'],
             confessions: ['classic', 'trouble', 'deep', 'trash', 'nsfw'],
             reputation: ['classic', 'trouble', 'deep', 'trash', 'nsfw'],
             openbox: ['classic', 'spicy', 'deep', 'nsfw']
@@ -540,13 +928,20 @@ const Phone = {
     },
 
     showLobbyHelp(kind, overrides = {}) {
+        if (!this.isBasicLobbyActive()) return false;
         const context = this.getHelpContext(overrides);
         context.kind = kind;
         this.showInfo(context);
     },
 
+    isBasicLobbyActive() {
+        const activeScreen = document.querySelector('.screen.notebook-transition-incoming.active')
+            || document.querySelector('.screen.active');
+        return !!(activeScreen && activeScreen.id === 'scrLobby');
+    },
+
     showInfo(context) {
-        if (!this.available) return;
+        if (!this.available || !this.isBasicLobbyActive()) return false;
         const resolved = context && context.modeName ? context : this.getHelpContext(context || {});
         this.returnApp = this.activeApp === 'info' ? this.returnApp : this.activeApp;
         const modeRules = {
@@ -906,6 +1301,23 @@ const Phone = {
         notification.classList.add('is-visible');
         window.clearTimeout(this.notificationTimer);
         this.notificationTimer = window.setTimeout(() => notification.classList.remove('is-visible'), 3000);
+    },
+
+    showWallKissNotification(playerName) {
+        const name = typeof playerName === 'string' && playerName.trim()
+            ? playerName.trim()
+            : 'Someone';
+        this.notify(`${name} kissed the wall`, true);
+        if (!this.stage) return;
+        if (this.stage.classList.contains('is-phone-open')) this.close();
+        window.clearTimeout(this.notificationPeekTimer);
+        this.stage.classList.remove('can-wake', 'is-notification-peek');
+        void this.stage.offsetWidth;
+        this.stage.classList.add('is-notification-peek');
+        this.notificationPeekTimer = window.setTimeout(() => {
+            this.stage.classList.remove('is-notification-peek');
+            this.notificationPeekTimer = null;
+        }, 3000);
     },
 
     glitch() {

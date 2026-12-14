@@ -46,6 +46,7 @@ let room = {
         type: 'coinToss', reputationCategory: 'classic'
     },
     casinoCategory: 'slots',
+    rouletteRepaymentEnabled: false,
     openboxConfig: {
         type: 'openAnswer', category: 'classic', submitSeconds: 60, voteSeconds: 45
     },
@@ -173,6 +174,7 @@ function resetLobbyDefaultsUI() {
         reputationCategory: 'classic'
     });
     room.casinoCategory = 'slots';
+    room.rouletteRepaymentEnabled = false;
     room.openboxConfig = Openbox.normalizeConfig({
         ...Openbox.DEFAULT_CONFIG,
         category: 'classic'
@@ -238,7 +240,7 @@ function showScreen(id) {
     const isGamePageScreen = screen => screen && [
         'scrGambling', 'scrWriterInput', 'scrRevealStage', 'scrSubjectLounge',
         'scrCoinPhase1', 'scrCoinPhase2', 'scrCoinStage', 'scrCoinReputation',
-        'scrOpenbox', 'scrSocialMode'
+        'scrOpenbox', 'scrSocialMode', 'scrRoulette'
     ].includes(screen.id);
     const zoomingIntoLobby = shouldTurnPage && id === 'scrLobby' &&
         ['scrMenu', 'scrJoin'].includes(previousScreen.id);
@@ -293,6 +295,7 @@ function showScreen(id) {
         document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
     }
     $(id).classList.add('active');
+    if (window.Phone) Phone.refreshScreenControls(id);
     if (notebookTransition) {
         previousScreen.classList.add('notebook-transition-outgoing');
         $(id).classList.add('notebook-transition-incoming');
@@ -432,7 +435,8 @@ function setLobbyCategory(category) {
         }
         setCategory(category, null);
     } else if (room.gameMode === 'casino' &&
-        ['slots', 'blackjack'].includes(category)) {
+        ['slots', 'blackjack', 'roulette'].includes(category)) {
+        if (category !== 'blackjack' && typeof Blackjack !== 'undefined') Blackjack.reset();
         room.casinoCategory = category;
         if (typeof updateLobbyUI === 'function') updateLobbyUI();
         else if (typeof updateLobbySummary === 'function') updateLobbySummary();
@@ -450,6 +454,7 @@ function broadcastLobbySettings() {
         coinCategory: room.coinCategory,
         coinModeConfig: room.coinModeConfig,
         casinoCategory: room.casinoCategory,
+        rouletteRepaymentEnabled: room.rouletteRepaymentEnabled,
         gamblingEnabled: room.gamblingEnabled,
         playedQuestions: room.playedQuestions,
         openboxConfig: room.openboxConfig,
@@ -801,6 +806,7 @@ function leaveRoom() {
     if (typeof Openbox !== 'undefined') Openbox.reset();
     if (typeof SocialModes !== 'undefined') SocialModes.reset();
     if (typeof CoinMode !== 'undefined') CoinMode.resetSession();
+    if (typeof Roulette !== 'undefined') Roulette.reset();
     if (typeof disconnectPeer === 'function') disconnectPeer();
     if (window.CardSystem) CardSystem.setCards([]);
     room = {
@@ -811,6 +817,7 @@ function leaveRoom() {
             type: 'coinToss', reputationCategory: 'classic'
         },
         casinoCategory: 'slots',
+        rouletteRepaymentEnabled: false,
         openboxConfig: {
             type: 'openAnswer', category: 'classic', submitSeconds: 60, voteSeconds: 45
         },
@@ -872,6 +879,7 @@ function returnToLobby() {
         coinCategory: room.coinCategory,
         coinModeConfig: room.coinModeConfig,
         casinoCategory: room.casinoCategory,
+        rouletteRepaymentEnabled: room.rouletteRepaymentEnabled,
         gamblingEnabled: room.gamblingEnabled,
         maxRounds: room.maxRounds
     });
@@ -942,7 +950,9 @@ function handleData(data, connection) {
             !['REQUEST_NEXT_ROUND', 'SUBMIT_CARD', 'SELECT_CARD', 'COMMUNITY_VOTE', 'SPIN_REQUEST', 'GAMBLE_DONE', 'USE_TIME_BOOST',
                 'BLACKJACK_OPEN', 'BLACKJACK_JOIN', 'BLACKJACK_LEAVE', 'BLACKJACK_START', 'BLACKJACK_ACTION',
                 'BLACKJACK_END', 'OPENBOX_ACTION', 'CONFESSION_SUBJECT', 'CONFESSION_ANSWER',
-                'CONFESSION_GUESS', 'COIN_REPUTATION_VOTE'].includes(data.type)) {
+                'CONFESSION_GUESS', 'COIN_REPUTATION_VOTE',
+                'ROULETTE_BET', 'ROULETTE_CLEAR', 'ROULETTE_LOCK', 'ROULETTE_CALL_LOAN',
+                'ROULETTE_CANCEL_LOAN_CALL'].includes(data.type)) {
             return;
         }
     } else if (net.role === 'client' && connection && connection !== net.conn) {
@@ -955,6 +965,10 @@ function handleData(data, connection) {
     }
     if (typeof SocialModes !== 'undefined' && SocialModes.handles(data.type)) {
         SocialModes.handleNetwork(data, connection);
+        return;
+    }
+    if (typeof Roulette !== 'undefined' && Roulette.handles(data.type)) {
+        Roulette.handleNetwork(data, connection);
         return;
     }
 
@@ -980,6 +994,9 @@ function handleData(data, connection) {
                 SocialModes.sendStateToConnection(connection, label);
             } else if (room.gameMode === 'openbox' && Openbox.state) {
                 Openbox.sendStateToConnection(connection, label);
+            } else if (room.gameMode === 'casino' && room.casinoCategory === 'roulette' &&
+                Roulette.isActive()) {
+                Roulette.sendStateToConnection(connection, label);
             } else if (room.gameMode !== 'coin') {
                 connection.send(buildRejoinSync(label));
             } else if (coinState.active) {
@@ -993,6 +1010,7 @@ function handleData(data, connection) {
                     coinCategory: room.coinCategory,
                     coinModeConfig: room.coinModeConfig,
                     casinoCategory: room.casinoCategory,
+                    rouletteRepaymentEnabled: room.rouletteRepaymentEnabled,
                     gamblingEnabled: room.gamblingEnabled,
                     playedQuestions: room.playedQuestions,
                     openboxConfig: room.openboxConfig,
@@ -1013,7 +1031,11 @@ function handleData(data, connection) {
         room.players.push(label);
         if (!(label in room.scores)) room.scores[label] = 0;
 
-        if (room.gameMode === 'openbox' && Openbox.state) {
+        if (room.gameMode === 'casino' && room.casinoCategory === 'roulette' &&
+            Roulette.isActive()) {
+            Roulette.addPlayerForNextRound(label);
+            Roulette.sendStateToConnection(connection, label);
+        } else if (room.gameMode === 'openbox' && Openbox.state) {
             if (!room.lateJoiners.includes(label)) room.lateJoiners.push(label);
             Openbox.sendStateToConnection(connection, label);
             broadcastToAll({
@@ -1075,6 +1097,7 @@ function handleData(data, connection) {
                 coinCategory: room.coinCategory,
                 coinModeConfig: room.coinModeConfig,
                 casinoCategory: room.casinoCategory,
+                rouletteRepaymentEnabled: room.rouletteRepaymentEnabled,
                 gamblingEnabled: room.gamblingEnabled,
                 playedQuestions: room.playedQuestions,
                 openboxConfig: room.openboxConfig,
@@ -1102,6 +1125,11 @@ function handleData(data, connection) {
             CoinMode.applyLobbyConfig(data.coinModeConfig);
         }
         if (typeof data.casinoCategory === 'string') room.casinoCategory = data.casinoCategory;
+        if (typeof data.rouletteRepaymentEnabled === 'boolean') {
+            room.rouletteRepaymentEnabled = data.rouletteRepaymentEnabled;
+        }
+        if ((room.gameMode !== 'casino' || room.casinoCategory !== 'blackjack') &&
+            typeof Blackjack !== 'undefined') Blackjack.reset();
         if (typeof data.gamblingEnabled === 'boolean') room.gamblingEnabled = data.gamblingEnabled;
         if (data.openboxConfig && typeof Openbox !== 'undefined') Openbox.applyLobbyConfig(data.openboxConfig);
         if (data.timeLimit !== undefined) {
@@ -1134,6 +1162,11 @@ function handleData(data, connection) {
             room.phase === 'lobby' && typeof CasinoSlot !== 'undefined') {
             CasinoSlot.open();
         }
+    }
+    else if (data.type === 'ROULETTE_OPEN') {
+        if (net.role === 'host' && room.gameMode === 'casino' &&
+            room.casinoCategory === 'roulette' && room.phase === 'lobby' &&
+            typeof Roulette !== 'undefined') Roulette.open();
     }
     else if (['BLACKJACK_OPEN', 'BLACKJACK_JOIN', 'BLACKJACK_LEAVE', 'BLACKJACK_START',
         'BLACKJACK_ACTION', 'BLACKJACK_END'].includes(data.type) && net.role === 'host') {
@@ -1465,6 +1498,9 @@ function handleData(data, connection) {
             CoinMode.applyLobbyConfig(data.coinModeConfig);
         }
         if (typeof data.casinoCategory === 'string') room.casinoCategory = data.casinoCategory;
+        if (typeof data.rouletteRepaymentEnabled === 'boolean') {
+            room.rouletteRepaymentEnabled = data.rouletteRepaymentEnabled;
+        }
         if (typeof data.gamblingEnabled === 'boolean') room.gamblingEnabled = data.gamblingEnabled;
         if (data.openboxConfig && typeof Openbox !== 'undefined') {
             Openbox.applyLobbyConfig(data.openboxConfig);
@@ -1552,6 +1588,11 @@ function handleData(data, connection) {
         room.currentCategory = data.category;
         if (data.gameMode) room.gameMode = data.gameMode;
         if (typeof data.casinoCategory === 'string') room.casinoCategory = data.casinoCategory;
+        if (typeof data.rouletteRepaymentEnabled === 'boolean') {
+            room.rouletteRepaymentEnabled = data.rouletteRepaymentEnabled;
+        }
+        if ((room.gameMode !== 'casino' || room.casinoCategory !== 'blackjack') &&
+            typeof Blackjack !== 'undefined') Blackjack.reset();
         room.playedQuestions = data.playedQuestions || [];
         room.cards           = data.cards || [];
         room.scores          = data.scores || {};
@@ -1632,6 +1673,7 @@ function handleNetworkStatus(status, detail) {
         const name = detail && detail.name;
         if (name && room.players.includes(name)) {
             if (typeof Blackjack !== 'undefined') Blackjack.onPlayerDisconnected(name);
+            if (typeof Roulette !== 'undefined') Roulette.onPlayerDisconnected(name);
             broadcastToAll({ type: 'PLAYER_STATUS', name, status: 'disconnected' });
         }
     } else if (status === 'player-left' && net.role === 'host') {
@@ -1640,6 +1682,7 @@ function handleNetworkStatus(status, detail) {
         const name = detail && detail.name;
         if (name && room.players.includes(name)) {
             if (typeof Blackjack !== 'undefined') Blackjack.onPlayerLeft(name);
+            if (typeof Roulette !== 'undefined') Roulette.onPlayerLeft(name);
             room.players = room.players.filter(p => p !== name);
             delete room.scores[name];
             if (typeof Openbox !== 'undefined') Openbox.onPlayerLeft(name);
@@ -1653,6 +1696,7 @@ function handleNetworkStatus(status, detail) {
                 coinCategory: room.coinCategory,
                 coinModeConfig: room.coinModeConfig,
                 casinoCategory: room.casinoCategory,
+                rouletteRepaymentEnabled: room.rouletteRepaymentEnabled,
                 gamblingEnabled: room.gamblingEnabled,
                 playedQuestions: room.playedQuestions,
                 openboxConfig: room.openboxConfig,
@@ -1739,6 +1783,7 @@ function buildRejoinSync(label) {
         category: room.currentCategory,
         gameMode: room.gameMode,
         casinoCategory: room.casinoCategory,
+        rouletteRepaymentEnabled: room.rouletteRepaymentEnabled,
         gamblingEnabled: room.gamblingEnabled,
         gamblingDone: room.gamblingDone.includes(label),
         gamblingOutcome: Gambling.getBonuses(label) && Gambling.getBonuses(label).lastOutcome,
@@ -1810,7 +1855,7 @@ function broadcastStartRound() {
     }
 
     const minimumPlayers = room.gameMode === 'casino'
-        ? room.casinoCategory === 'slots' ? 1 : 2
+        ? ['slots', 'roulette'].includes(room.casinoCategory) ? 1 : 2
         : 3;
     if (room.players.length < minimumPlayers) {
         alert(`Need at least ${minimumPlayers} players!`);
@@ -1820,6 +1865,10 @@ function broadcastStartRound() {
     if (room.gameMode === 'casino') {
         if (room.casinoCategory === 'blackjack') {
             Blackjack.openTable();
+        } else if (room.casinoCategory === 'roulette') {
+            const message = { type: 'ROULETTE_OPEN' };
+            handleData(message, null);
+            broadcastToAll(message);
         } else {
             const message = { type: 'CASINO_SLOT_OPEN' };
             handleData(message, null);

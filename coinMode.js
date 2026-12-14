@@ -8,7 +8,7 @@ let REPUTATION_QUESTIONS_BY_CATEGORY = {};
 const COIN_MODE_TYPES = ['coinToss', 'reputation'];
 const REPUTATION_CATEGORIES = ['classic', 'trouble', 'deep', 'trash', 'nsfw'];
 const COIN_FLIP_DURATION_MS = 4800;
-const COIN_FACE_TILT_DEGREES = 24;
+const COIN_FACE_TILT_DEGREES = 10;
 let reputationRound = null;
 
 function getCoinTransform(angle) {

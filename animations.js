@@ -96,6 +96,7 @@ const Animations = (() => {
             notebook.classList.contains('is-intro')) return;
         if (window.Vibrate && window.Vibrate.click) window.Vibrate.click();
         Sound.draw();
+        Sound.playEffect('pageFlip');
 
         const cover = notebook.querySelector('.notebook-cover-face');
         if (cover) {

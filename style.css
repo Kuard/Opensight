@@ -3,6 +3,9 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
     font-family: var(--font-hand-emoji, 'Outfit', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif);
     font-synthesis: none;
     -webkit-tap-highlight-color: transparent;
@@ -38,6 +41,7 @@ textarea,
 [contenteditable="true"] {
     user-select: text;
     -webkit-user-select: text;
+    -webkit-touch-callout: default;
 }
 
 :focus-visible {

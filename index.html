@@ -23,16 +23,17 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Permanent+Marker&family=Caveat+Brush&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
     <link rel="stylesheet" href="theme.css?v=20261211-notebook-paper2">
-    <link rel="stylesheet" href="style.css?v=20261211-screen-fit2">
+    <link rel="stylesheet" href="style.css?v=20261214-no-text-selection1">
     <link rel="stylesheet" href="buttons.css?v=20261201-animations1">
     <link rel="stylesheet" href="cards.css?v=20261201-compact-classic-text3">
-    <link rel="stylesheet" href="coinmode.css?v=coin-physical-slow-spin2">
+    <link rel="stylesheet" href="coinmode.css?v=20261214-coin-physical-flip3">
     <link rel="stylesheet" href="blackjack.css?v=20261201-paper-theme1">
+    <link rel="stylesheet" href="roulette.css?v=roulette-bot-bet-readability4">
     <link rel="stylesheet" href="gambling.css?v=20261201-animations1">
-    <link rel="stylesheet" href="phone.css?v=20261212-phone-scaled1">
+    <link rel="stylesheet" href="phone.css?v=phone-rotation-outline1">
     <link rel="stylesheet" href="openbox.css?v=20261202-social-timer-layout3">
-    <link rel="stylesheet" href="design-system.css?v=20261212-android-controls1">
-    <link rel="stylesheet" href="animations.css?v=notebook-camera-motion2">
+    <link rel="stylesheet" href="design-system.css?v=20261214-dropdown-compact1">
+    <link rel="stylesheet" href="animations.css?v=20261214-zoom-no-bounce1">
     <style id="lobby-dropdown-inline">
         /* Lobby dropdowns: hides the native <select> (it opens the phone's own picker)
            so the custom menu from players.js is used. Kept inline so it works even
@@ -348,6 +349,16 @@
                             </label>
                         </div>
                     </div>
+                    <div id="rouletteRepaymentControls" hidden>
+                        <label class="game-setting-toggle" for="rouletteRepaymentToggle">
+                            <span>
+                                <strong>Five-round loan deadline</strong>
+                                <small>Full loan balance is due after 5 Roulette rounds. You can borrow from another lender if short.</small>
+                            </span>
+                            <input id="rouletteRepaymentToggle" type="checkbox" onchange="Roulette.setRepaymentEnabled(this.checked)">
+                            <span class="game-setting-switch" aria-hidden="true"></span>
+                        </label>
+                    </div>
                     <div id="roundLimitControls">
                         <div class="section-title">Game Length</div>
                         <div class="round-grid">
@@ -460,8 +471,6 @@
         <section class="blackjack-lobby" id="blackjackLobby" aria-labelledby="blackjackLobbyTitle">
             <div class="blackjack-lobby-heading">
                 <h2 id="blackjackLobbyTitle">Table</h2>
-                <button type="button" class="blackjack-info-btn" aria-label="Blackjack rules"
-                title="Blackjack rules" onclick="Phone.showLobbyHelp('category', { mode: 'casino', category: 'blackjack' })">i</button>
             </div>
             <div id="blackjackStatus" class="blackjack-status"></div>
             <div id="blackjackPlayers" class="blackjack-players"></div>
@@ -479,6 +488,55 @@
                 <button type="button" class="btn-secondary" id="blackjackEndBtn" hidden onclick="Buttons.blackjackEnd()">End Hand</button>
             </div>
         </section>
+    </div>
+
+    <div class="screen roulette-screen" id="scrRoulette">
+        <div class="lobby-header roulette-screen-header">
+            <div class="circle-btn" style="opacity:0;"></div>
+            <h1 class="roulette-heading">ROULETTE</h1>
+            <button type="button" class="circle-btn game-leave-button" onclick="triggerLeaveConfirmation()" title="Leave game" aria-label="Leave game">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            </button>
+        </div>
+        <p class="roulette-virtual-note">Virtual credits only · European wheel · no real money</p>
+        <p class="roulette-status" id="rouletteStatus" aria-live="polite">Waiting for the host to open the table.</p>
+        <div class="roulette-account">
+            <div><small>Your balance</small><strong id="rouletteBalance">1,000 credits</strong></div>
+            <small id="rouletteDebt">No loans</small>
+        </div>
+        <div class="roulette-wheel-wrap">
+            <div class="roulette-wheel" aria-label="European roulette wheel">
+                <div class="roulette-wheel-rotor" id="rouletteRotor"></div>
+            </div>
+        </div>
+        <p class="roulette-result" id="rouletteResult" hidden></p>
+        <p class="roulette-outcome" id="rouletteOutcome" aria-live="polite" hidden></p>
+        <div class="roulette-table" aria-label="Roulette betting table">
+            <div class="roulette-number-grid" id="rouletteNumberGrid"></div>
+            <div class="roulette-outside-grid" id="rouletteOutsideBets"></div>
+        </div>
+        <div class="roulette-chips" aria-label="Choose a chip value">
+            <button type="button" class="roulette-chip is-selected" data-chip="10" onclick="Roulette.selectChip(10)">10</button>
+            <button type="button" class="roulette-chip" data-chip="25" onclick="Roulette.selectChip(25)">25</button>
+            <button type="button" class="roulette-chip" data-chip="100" onclick="Roulette.selectChip(100)">100</button>
+            <button type="button" class="roulette-chip" data-chip="250" onclick="Roulette.selectChip(250)">250</button>
+        </div>
+        <section class="roulette-player-bets" aria-label="Your private bets">
+            <h3>Your bets (only you can see these)</h3>
+            <ul id="rouletteMyBets"></ul>
+        </section>
+        <p class="roulette-message" id="rouletteMessage" role="status" hidden></p>
+        <div class="roulette-controls">
+            <button type="button" class="btn-secondary" id="rouletteClearBtn" onclick="Roulette.clearBets()" hidden>Clear bets</button>
+            <button type="button" class="btn-main" id="rouletteLockBtn" onclick="Roulette.lockBets()" hidden>Lock bets</button>
+            <button type="button" class="btn-main" id="rouletteSpinBtn" onclick="Roulette.sendRequest({type:'ROULETTE_SPIN', player:net.myName})" hidden>Spin</button>
+            <button type="button" class="btn-main" id="rouletteNextBtn" onclick="Roulette.sendRequest({type:'ROULETTE_NEXT', player:net.myName})" hidden>Next spin</button>
+            <button type="button" class="btn-secondary" id="rouletteCloseBtn" onclick="Roulette.sendRequest({type:'ROULETTE_CLOSE', player:net.myName})" hidden>Close table</button>
+        </div>
+        <button type="button" class="btn-secondary roulette-call-loan" id="rouletteCallLoanBtn" onclick="Roulette.openLoanPhone()" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 2.7a2 2 0 0 1-.6 1.9L7.7 9.6a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.9-.6l2.7.5a2 2 0 0 1 1.7 2.7z"></path></svg>
+            Call for a loan
+        </button>
     </div>
 
     <div class="screen" id="scrSubjectLounge">
@@ -500,7 +558,13 @@
                 <div class="phone-screen">
                     <div class="phone-status-bar">
                         <span id="phoneClock">9:41</span>
-                        <span class="phone-status-icons" id="phoneStatusIcons" aria-hidden="true">▮▮▮ ◉ ▰</span>
+                        <span class="phone-status-icons" id="phoneStatusIcons" aria-hidden="true">
+                            <svg class="phone-status-icon" data-status-icon="airplane" viewBox="0 0 24 24" hidden><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"></path></svg>
+                            <svg class="phone-status-icon" data-status-icon="wifi" viewBox="0 0 24 24"><path d="M2.5 8.5a15 15 0 0 1 19 0M5.5 12a10.5 10.5 0 0 1 13 0M8.8 15.5a5.5 5.5 0 0 1 6.4 0"></path><circle cx="12" cy="19.5" r="1" fill="currentColor" stroke="none"></circle></svg>
+                            <svg class="phone-status-icon" data-status-icon="bluetooth" viewBox="0 0 24 24" hidden><path d="m7 7 10 10-5 5V2l5 5L7 17"></path></svg>
+                            <svg class="phone-status-icon" data-status-icon="cellular" viewBox="0 0 24 24"><path d="M3 20h3v-4H3zm5 0h3v-7H8zm5 0h3V9h-3zm5 0h3V4h-3z"></path></svg>
+                            <svg class="phone-status-icon" data-status-icon="battery" viewBox="0 0 24 24"><rect x="2" y="6" width="18" height="12" rx="2"></rect><path d="M22 10v4"></path></svg>
+                        </span>
                         <button type="button" class="phone-settings-launch" onclick="Phone.openSettings()" aria-label="Open phone settings" title="Settings">
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.28 7.28 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.49-.42h-3.84a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.13.55-1.63.94l-2.39-.96a.5.5 0 0 0-.61.22L2.65 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.5 7.5 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54a.5.5 0 0 0 .49.42h3.84a.5.5 0 0 0 .49-.42l.36-2.54c.58-.23 1.13-.55 1.63-.94l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"></path>
@@ -545,7 +609,7 @@
                                 <span aria-hidden="true">♪</span><input id="phoneVolume" type="range" min="0" max="100" value="35" aria-label="Volume"><small>Volume</small>
                             </label>
                         </div>
-                        <button type="button" class="phone-info-button" onclick="Phone.showInfo()" aria-label="Show game information">
+                        <button type="button" class="phone-info-button" onclick="Phone.showInfo()" aria-label="Show game information" hidden>
                             <span class="phone-info-mark" aria-hidden="true">✦</span>
                             <span>Need a hint?</span><small>OpenSight rules guide</small>
                             <span class="phone-info-chevron" aria-hidden="true">›</span>
@@ -583,6 +647,7 @@
                                 <button type="button" class="btn-secondary theme-opt" data-theme-choice="light" onclick="osSetTheme('light')">Light</button>
                                 <button type="button" class="btn-secondary theme-opt" data-theme-choice="dark" onclick="osSetTheme('dark')">Dark</button>
                             </div>
+                            <button type="button" class="phone-settings-leave" id="phoneSettingsLeave" onclick="triggerLeaveConfirmation()" hidden>Leave game</button>
                         </div>
                     </div>
                     <div class="phone-view phone-info-view" id="phoneInfoView" hidden>
@@ -620,7 +685,6 @@
                     <div class="phone-view phone-slot-view" id="phoneSlotView" hidden>
                         <header class="casino-app-header">
                             <div><small id="phoneSlotKicker">OPENSIGHT CASINO</small><h2 id="phoneSlotTitle">Slot Machine</h2></div>
-                            <button type="button" class="casino-app-info" onclick="Phone.showLobbyHelp('category', { mode: 'casino', category: 'slots' })" aria-label="Slot machine rules">i</button>
                         </header>
                         <div class="casino-app-body">
                             <p class="casino-app-caption" id="phoneSlotCaption">Spin the reels and see what you get.</p>
@@ -636,6 +700,80 @@
                             </details>
                             <div class="casino-app-bot-results" id="casinoAppBotResults" aria-live="polite" hidden></div>
                         </div>
+                    </div>
+                    <div class="phone-view phone-roulette-loans-view" id="phoneRouletteLoansView" hidden>
+                        <div class="phone-roulette-home" id="phoneRouletteHome">
+                            <header class="phone-roulette-app-header">
+                                <div><small>PHONE</small><h2 id="phoneRoulettePageTitle">Contacts</h2></div>
+                                <button type="button" class="phone-roulette-search" onclick="Phone.toggleRouletteSearch()" aria-label="Search lenders" title="Search lenders">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+                                </button>
+                            </header>
+                            <input class="phone-roulette-search-input" id="phoneRouletteSearchInput" type="search" placeholder="Search lenders" aria-label="Search lenders" hidden>
+                            <p class="phone-roulette-wallet" id="phoneRouletteWallet"></p>
+                            <section class="phone-roulette-tab-panel" id="phoneRouletteContactsPane">
+                                <div class="phone-roulette-list-heading" id="phoneRouletteLendersHeading"><strong>Roulette lenders</strong><small id="phoneRouletteContactCount">4 contacts</small></div>
+                                <div class="phone-roulette-contacts" id="phoneRouletteContacts"></div>
+                                <p class="phone-roulette-empty" id="phoneRouletteNoContacts" hidden>No matching contacts.</p>
+                                <section class="phone-roulette-loan-details" id="phoneRouletteLoanDetails" hidden>
+                                    <button type="button" class="phone-roulette-detail-back" onclick="Phone.clearRouletteLender()">‹ All contacts</button>
+                                    <h3 id="phoneRouletteLenderName"></h3>
+                                    <p id="phoneRouletteLenderBenefit"></p>
+                                    <p class="phone-roulette-loan-terms" id="phoneRouletteLoanTerms"></p>
+                                    <button type="button" class="phone-roulette-call-button" id="phoneRouletteCallButton" onclick="Phone.callRouletteLender()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 2.7a2 2 0 0 1-.6 1.9L7.7 9.6a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.9-.6l2.7.5a2 2 0 0 1 1.7 2.7z"></path></svg>
+                                        Call
+                                    </button>
+                                </section>
+                            </section>
+                            <section class="phone-roulette-tab-panel" id="phoneRouletteRecentsPane" hidden>
+                                <div class="phone-roulette-list-heading"><strong>Recent calls</strong></div>
+                                <div class="phone-roulette-recents" id="phoneRouletteRecentList"></div>
+                                <p class="phone-roulette-empty" id="phoneRouletteNoRecent">Your recent lender calls will appear here.</p>
+                            </section>
+                            <section class="phone-roulette-tab-panel phone-roulette-loan-ledger" id="phoneRouletteLedgerPane" hidden>
+                                <div class="phone-roulette-list-heading"><strong>Outstanding loans</strong></div>
+                                <ul id="phoneRouletteLoanList"></ul>
+                                <p class="phone-roulette-empty" id="phoneRouletteNoLoans" hidden>No outstanding loans.</p>
+                            </section>
+                            <nav class="phone-roulette-bottom-nav" aria-label="Phone app navigation">
+                                <button type="button" data-roulette-phone-tab="recents" onclick="Phone.setRoulettePhoneTab('recents')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"></path><path d="M3 3v5h5m4-1v5l3 2"></path></svg><span>Recents</span>
+                                </button>
+                                <button type="button" data-roulette-phone-tab="contacts" onclick="Phone.setRoulettePhoneTab('contacts')" aria-current="page">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.2"></circle><path d="M5 20v-1.5a7 7 0 0 1 14 0V20z"></path></svg><span>Contacts</span>
+                                </button>
+                                <button type="button" data-roulette-phone-tab="loans" onclick="Phone.setRoulettePhoneTab('loans')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18m-13 5h4"></path></svg><span>Loans</span>
+                                </button>
+                            </nav>
+                        </div>
+                        <section class="phone-roulette-call-panel" id="phoneRouletteCallPanel" aria-live="polite" hidden>
+                            <div class="phone-roulette-call-content" id="phoneRouletteCallContent">
+                                <div class="phone-roulette-call-kicker" id="phoneRouletteCallKicker">Outgoing call</div>
+                                <div class="phone-roulette-call-avatar" id="phoneRouletteCallAvatar"></div>
+                                <strong id="phoneRouletteCallName"></strong>
+                                <p id="phoneRouletteCallStatus">Calling…</p>
+                                <div class="phone-roulette-call-actions" aria-hidden="true">
+                                    <div><span class="phone-call-action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"></path><path d="M5 10v1a7 7 0 0 0 12.2 4.7M19 10v1a7 7 0 0 1-1 3.6M12 18v3m-4 0h8M3 3l18 18"></path></svg></span><small>Mute</small></div>
+                                    <div><span class="phone-call-action-icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="6" r="1.4"></circle><circle cx="12" cy="6" r="1.4"></circle><circle cx="18" cy="6" r="1.4"></circle><circle cx="6" cy="12" r="1.4"></circle><circle cx="12" cy="12" r="1.4"></circle><circle cx="18" cy="12" r="1.4"></circle><circle cx="6" cy="18" r="1.4"></circle><circle cx="12" cy="18" r="1.4"></circle><circle cx="18" cy="18" r="1.4"></circle></svg></span><small>Keypad</small></div>
+                                    <div><span class="phone-call-action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10v4h4l5 4V6l-5 4z"></path><path d="M17 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"></path></svg></span><small>Speaker</small></div>
+                                </div>
+                                <div class="phone-roulette-call-ended" id="phoneRouletteCallEnded" hidden>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 15.5a14.8 14.8 0 0 1 18 0"></path><path d="m5 14 1 5 4-2"></path><path d="m19 14-1 5-4-2"></path></svg>
+                                    <span>Call ended</span>
+                                </div>
+                                <button type="button" class="phone-roulette-hangup" id="phoneRouletteHangup" onclick="Phone.endRouletteCall()">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3.3 14.2a14 14 0 0 1 17.4 0l-2.2 4.1-4.1-1.6-.4-2.4a9.5 9.5 0 0 0-6 0l-.4 2.4-4.1 1.6z"></path></svg>
+                                    <span>End call</span>
+                                </button>
+                                <button type="button" class="phone-roulette-call-return" id="phoneRouletteCallReturn" onclick="Phone.returnFromRouletteCall()" hidden>Done</button>
+                            </div>
+                            <div class="phone-roulette-wall-ad" id="phoneRouletteWallAd" hidden>
+                                <img src="image/the%20wall.JPG" alt="A person kissing a stone wall">
+                                <strong>You right now</strong>
+                            </div>
+                        </section>
                     </div>
                     <svg class="phone-cracks" id="phoneCracks" viewBox="0 0 300 500" preserveAspectRatio="none" aria-hidden="true">
                         <g class="crack-stage-1"><path d="M66 0 111 92 90 151 145 194 121 263 176 311"/><path d="m111 92 56-23 42 39"/></g>
@@ -753,23 +891,24 @@
 
 </div>
 
-<script src="sounds.js?v=20261211-ambient-mixing4"></script>
+<script src="sounds.js?v=20261214-glass-pageflip1"></script>
 <script src="vibrations.js?v=20261211-haptic-strength-direction1"></script>
-<script src="animations.js?v=20261211-notebook-random-opening1"></script>
+<script src="animations.js?v=20261214-cover-page-flip1"></script>
 <script src="networking.js?v=coin-reputation-variant1"></script>
 <script src="cards.js?v=20261201-animations1"></script>
 <script src="bots.js?v=20261201-confession-bot-answers1"></script>
 <script src="buttons.js?v=classic-category-alignment1"></script>
-<script src="coinMode.js?v=20261201-spotlight-name1"></script>
-<script src="players.js?v=20261201-spotlight-name1"></script>
+<script src="coinMode.js?v=20261214-coin-physical-flip3"></script>
+<script src="players.js?v=20261214-roulette-repayment1"></script>
 <script src="openbox.js?v=coin-reputation-variant1"></script>
 <script src="blackjack.js?v=20261116-shared-bots"></script>
+<script src="roulette.js?v=roulette-host-bot-lock1"></script>
 <script src="gambling.js?v=20261116-casino-unlimited"></script>
-<script src="phone.js?v=20261211-phone-camera-audio4"></script>
+<script src="phone.js?v=phone-wall-ad1"></script>
 <script src="confessions.js?v=20261201-confession-two-guess1"></script>
 <script src="reputation.js?v=coin-reputation-phone-vote3"></script>
 <script src="socialModes.js?v=coin-reputation-phone-vote3"></script>
-<script src="game.js?v=20261211-notebook-random-opening1"></script>
+<script src="game.js?v=20261214-roulette-call-cancel1"></script>
 
 <script>
 (function(){
