@@ -314,8 +314,8 @@ select:focus-visible {
     right: 0;
     left: 0;
     z-index: 30;
-    max-height: 32vh;
-    max-height: min(240px, 32dvh);
+    max-height: 60vh;
+    max-height: 60dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 4px;
@@ -332,8 +332,8 @@ select:focus-visible {
 #scrLobby .lobby-select-option {
     display: block;
     width: 100%;
-    min-height: 34px;
-    padding: 7px 9px;
+    min-height: 32px;
+    padding: 6px 10px;
     border: 0;
     border-radius: 8px;
     background: transparent;
@@ -1201,10 +1201,16 @@ body.cover-scene {
     .app-container .btn-secondary,
     .app-container .btn-outline,
     .app-container .notebook-choice,
-    .app-container .openbox-answer-option,
-    #scrLobby .lobby-select-trigger,
-    #scrLobby .lobby-select-option {
+    .app-container .openbox-answer-option {
         min-height: 48px;
+    }
+
+    #scrLobby .lobby-select-trigger {
+        min-height: 44px;
+    }
+
+    #scrLobby .lobby-select-option {
+        min-height: 38px;
     }
 
     .app-container .circle-btn,
@@ -1245,4 +1251,64 @@ body.cover-scene {
     #scrLobby .lobby-settings-disclosure > summary {
         min-height: 44px;
     }
+}
+
+/* Compact More settings: tighter spacing so the panel fits without scrolling.
+   Prefixed with #scrLobby so it wins over the base rules in the other css files. */
+#scrLobby .lobby-settings-disclosure > summary {
+    min-height: 0;
+    padding-top: 9px;
+    padding-bottom: 9px;
+}
+
+#scrLobby .lobby-settings-content {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 5px;
+}
+
+#scrLobby .lobby-settings-content > * {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+#scrLobby .lobby-settings-content .game-setting-toggle {
+    min-height: 0;
+    margin: 0;
+    padding: 6px 10px;
+}
+
+#scrLobby .lobby-settings-content .game-setting-toggle small {
+    font-size: 11px;
+    line-height: 1.15;
+}
+
+#scrLobby .lobby-settings-content .openbox-timers {
+    gap: 6px;
+    margin: 0;
+}
+
+#scrLobby .lobby-settings-content .openbox-timer-control {
+    min-height: 0;
+    padding: 6px 10px;
+}
+
+#scrLobby .lobby-settings-content .section-title {
+    margin: 2px 0 0;
+    font-size: 13px;
+}
+
+#scrLobby .lobby-settings-content .round-grid {
+    gap: 4px;
+    margin: 0;
+}
+
+#scrLobby .lobby-settings-content .round-pill {
+    padding: 2px 0 0;
+}
+
+#scrLobby .lobby-settings-content .round-sub {
+    font-size: 11px;
+    line-height: 1.1;
 }
